@@ -1,0 +1,3 @@
+PLACEHOLDER — reemplaza este archivo por el modelo .tflite real de clasificacion de rostro/cabello.
+Este archivo NO es un modelo valido; existe solo para que el bundler resuelva el require().
+Ver assets/models/README.md para el contrato de entrada/salida esperado.

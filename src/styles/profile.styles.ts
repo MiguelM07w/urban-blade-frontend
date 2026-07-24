@@ -1,0 +1,108 @@
+import { Platform, StyleSheet } from 'react-native';
+import type { Theme } from '@/theme';
+
+export const makeProfileStyles = (t: Theme) =>
+  StyleSheet.create({
+    // Header hero premium (basado y mejorado sobre el header de Inicio).
+    heroWrap: {
+      borderBottomLeftRadius: t.radius.xl + 2,
+      borderBottomRightRadius: t.radius.xl + 2,
+      ...Platform.select({
+        ios: { shadowColor: t.colors.primary, shadowOpacity: 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } },
+        android: { elevation: 10 },
+      }),
+    },
+    heroGrad: {
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.xl + t.spacing.sm,
+      borderBottomLeftRadius: t.radius.xl + 2,
+      borderBottomRightRadius: t.radius.xl + 2,
+      borderLeftWidth: 1.25,
+      borderRightWidth: 1.25,
+      borderBottomWidth: 2.5,
+      borderColor: t.colors.border,
+      overflow: 'hidden',
+    },
+    heroFrame: {
+      position: 'absolute',
+      top: 10,
+      left: 10,
+      right: 10,
+      bottom: 10,
+      borderRadius: t.radius.lg,
+      borderWidth: 1,
+      borderColor: t.colors.primarySoft,
+      opacity: 0.55,
+    },
+    heroGlow: {
+      position: 'absolute',
+      top: -34,
+      right: -22,
+      width: 140,
+      height: 140,
+      borderRadius: 70,
+      backgroundColor: t.colors.primarySoft,
+      opacity: 0.22,
+    },
+    heroGlow2: {
+      position: 'absolute',
+      bottom: -30,
+      left: -16,
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: t.colors.primarySoft,
+      opacity: 0.14,
+    },
+    heroLine: {
+      position: 'absolute',
+      left: t.spacing.lg,
+      right: t.spacing.lg,
+      bottom: 0,
+      height: 4,
+      borderTopLeftRadius: 999,
+      borderTopRightRadius: 999,
+      backgroundColor: t.colors.primary,
+      opacity: 0.95,
+    },
+    chips: {
+      flexDirection: 'row',
+      gap: t.spacing.sm,
+      marginTop: t.spacing.md,
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+    },
+    content: {
+      padding: t.spacing.lg,
+      gap: t.spacing.sm,
+    },
+    avatarWrap: {
+      position: 'relative',
+    },
+    editBadge: {
+      position: 'absolute',
+      right: -2,
+      bottom: -2,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: t.colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 2,
+      borderColor: t.colors.background,
+    },
+    optionPill: {
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.sm,
+      borderRadius: t.radius.pill,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      marginRight: t.spacing.sm,
+      marginBottom: t.spacing.sm,
+    },
+    optionPillActive: {
+      borderColor: t.colors.primary,
+      backgroundColor: t.colors.primarySoft,
+    },
+  });
