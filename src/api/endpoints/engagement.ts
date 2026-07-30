@@ -50,6 +50,8 @@ export const notificationsApi = {
 export const ticketsApi = {
   byClient: (clientId: string) => http.get<Ticket[]>(`/tickets/client/${clientId}`),
   receipt: (id: string) => http.get<Ticket>(`/tickets/${id}/receipt`),
+  // Admin: cola de cobro — tickets aún no pagados (citas completadas + atenciones de fila).
+  pending: () => http.get<Ticket[]>('/tickets', { params: { paymentStatus: 'pendiente' } }),
 };
 
 export const paymentsApi = {

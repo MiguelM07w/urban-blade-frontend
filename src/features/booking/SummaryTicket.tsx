@@ -96,24 +96,36 @@ export function SummaryTicket({ service, barber, date, time, quote }: Props) {
             </AppText>
           </View>
         ) : null}
-        {quote?.promotion ? (
+        {quote?.freeService ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
             <AppText variant="body" color={theme.colors.success} numberOfLines={1} style={{ flex: 1, paddingRight: theme.spacing.md }}>
-              {quote.promotion.title}
+              Servicio gratis por fidelización
             </AppText>
             <Icon name="gift" size={14} color={theme.colors.success} />
           </View>
-        ) : null}
-        {quote?.coupon ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-            <AppText variant="body" color={theme.colors.success}>
-              Cupón {quote.coupon.code}
-            </AppText>
-            <AppText variant="body" weight="semibold" color={theme.colors.success}>
-              −{formatCurrency(quote.coupon.discount)}
-            </AppText>
-          </View>
-        ) : null}
+        ) : (
+          <>
+            {quote?.promotion ? (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+                <AppText variant="body" color={theme.colors.success} numberOfLines={1} style={{ flex: 1, paddingRight: theme.spacing.md }}>
+                  {quote.promotion.title}
+                </AppText>
+                <Icon name="gift" size={14} color={theme.colors.success} />
+              </View>
+            ) : null}
+            {quote?.coupon ? (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+                <AppText variant="body" color={theme.colors.success}>
+                  Cupón {quote.coupon.code}
+                  {quote.coupon.autoApplied ? ' (canjeado)' : ''}
+                </AppText>
+                <AppText variant="body" weight="semibold" color={theme.colors.success}>
+                  −{formatCurrency(quote.coupon.discount)}
+                </AppText>
+              </View>
+            ) : null}
+          </>
+        )}
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: theme.spacing.sm }}>
           <AppText variant="subtitle">Total</AppText>

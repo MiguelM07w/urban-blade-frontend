@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { AppText, Badge, Card, EmptyState, Icon, IconButton, Skeleton, useToast } from '@/components';
+import { AppText, Badge, Card, EmptyState, Icon, IconButton, Pagination, Skeleton, useToast } from '@/components';
 import { AdminScreen } from '@/features/admin/AdminScreen';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useServices } from '@/hooks/useCatalog';
@@ -11,6 +11,8 @@ import { SERVICE_CATEGORY_LABELS } from '@/types';
 import { formatCurrency, formatDuration } from '@/lib/format';
 import { makeAdminCardStyles } from '@/styles/adminCard.styles';
 
+const PAGE_SIZE = 10;
+
 export default function AdminServicesList() {
   const theme = useTheme();
   const styles = useThemedStyles(makeAdminCardStyles);
@@ -18,6 +20,16 @@ export default function AdminServicesList() {
   const toast = useToast();
   const { data, isLoading } = useServices();
   const del = useDeleteService();
+
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil((data?.length ?? 0) / PAGE_SIZE));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+  const pageItems = useMemo(
+    () => (data ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [data, page],
+  );
 
   const openForm = (id?: string) =>
     router.push((id ? `/(admin)/services/form?id=${id}` : '/(admin)/services/form') as never);
@@ -52,7 +64,8 @@ export default function AdminServicesList() {
       ) : !data || data.length === 0 ? (
         <EmptyState icon="scissors" title="Sin servicios" actionLabel="Crear servicio" actionIcon="add" onAction={() => openForm()} />
       ) : (
-        data.map((s) => (
+        <>
+        {pageItems.map((s) => (
           <Card key={s._id} style={styles.card}>
             {/* Info */}
             <Pressable style={styles.top} onPress={() => openForm(s._id)}>
@@ -102,7 +115,9 @@ export default function AdminServicesList() {
               </Pressable>
             </View>
           </Card>
-        ))
+        ))}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} totalItems={data.length} pageSize={PAGE_SIZE} />
+        </>
       )}
     </AdminScreen>
   );

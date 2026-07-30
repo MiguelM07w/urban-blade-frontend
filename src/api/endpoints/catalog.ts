@@ -1,8 +1,10 @@
 import { http } from '@/api/client';
+import { toApiDateTime } from '@/lib/format';
 import type {
   Appointment,
   Barber,
   BarberStats,
+  DayAvailability,
   Product,
   Promotion,
   Review,
@@ -33,6 +35,13 @@ export const barbersApi = {
   portfolio: (id: string) => http.get<string[]>(`/barbers/${id}/portfolio`),
   schedule: (id: string) => http.get<ScheduleSlot[]>(`/barbers/${id}/schedule`),
   stats: (id: string) => http.get<BarberStats>(`/barbers/${id}/stats`),
+  // "Reloj" del día: franjas de trabajo + bloques ocupados exactos (para dibujar).
+  // Ancla `date` a mediodía UTC (igual que available-slots) para que el servidor no
+  // lo interprete como el día anterior.
+  dayAvailability: (id: string, date: string) =>
+    http.get<DayAvailability>(`/barbers/${id}/day-availability`, {
+      params: { date: toApiDateTime(date) },
+    }),
   // Barbero: su agenda por periodo (día/semana/mes).
   appointments: (id: string, period: BarberPeriod) =>
     http.get<Appointment[]>(`/barbers/${id}/appointments`, { params: { period } }),

@@ -21,6 +21,13 @@ export type AppointmentStatus =
 
 export type ServiceCategory = 'corte' | 'barba' | 'combo' | 'tratamiento' | 'otro';
 
+/** Acción que movió el trust score (ver historial). */
+export type TrustScoreAction =
+  | 'no_asistio'
+  | 'cancelacion_tardia'
+  | 'cancelacion_normal'
+  | 'cita_completada';
+
 export type LoyaltyLevel = 'bronce' | 'plata' | 'oro' | 'platino';
 
 export type NotificationType =
@@ -84,6 +91,25 @@ export type QueueStatus = 'esperando' | 'llamado' | 'atendido' | 'cancelado' | '
 // Galería: origen de cada imagen del feed.
 export type GalleryItemType = 'hairstyle' | 'barber_work';
 
+// Registro de auditoría (admin): acciones sensibles registradas por el backend.
+export type AuditAction =
+  | 'login_success'
+  | 'login_failed'
+  | 'password_reset'
+  | 'user_created'
+  | 'user_role_changed'
+  | 'user_blocked'
+  | 'user_unblocked'
+  | 'user_deleted'
+  | 'appointment_cancelled'
+  | 'appointment_status_changed'
+  | 'service_updated'
+  | 'promotion_created'
+  | 'coupon_created'
+  | 'trust_score_restored';
+
+export type AuditOutcome = 'success' | 'failure';
+
 // --- Human-readable labels for enums shown in the UI (Spanish) ---
 
 export const HAIR_TYPE_LABELS: Record<HairType, string> = {
@@ -108,6 +134,30 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
   completada: 'Completada',
   cancelada: 'Cancelada',
   no_asistio: 'No asistió',
+};
+
+export const TRUST_SCORE_ACTION_LABELS: Record<TrustScoreAction, string> = {
+  no_asistio: 'No asististe a una cita',
+  cancelacion_tardia: 'Cancelación tardía',
+  cancelacion_normal: 'Cancelación a tiempo',
+  cita_completada: 'Cita completada',
+};
+
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  login_success: 'Inicio de sesión',
+  login_failed: 'Intento de acceso fallido',
+  password_reset: 'Recuperación de contraseña',
+  user_created: 'Usuario creado',
+  user_role_changed: 'Rol de usuario cambiado',
+  user_blocked: 'Usuario bloqueado',
+  user_unblocked: 'Usuario desbloqueado',
+  user_deleted: 'Usuario eliminado',
+  appointment_cancelled: 'Cita cancelada',
+  appointment_status_changed: 'Estado de cita cambiado',
+  service_updated: 'Servicio actualizado',
+  promotion_created: 'Promoción creada',
+  coupon_created: 'Cupón creado',
+  trust_score_restored: 'Trust score restaurado',
 };
 
 export const SERVICE_CATEGORY_LABELS: Record<ServiceCategory, string> = {

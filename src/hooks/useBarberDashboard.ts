@@ -140,7 +140,12 @@ export function useUpdateSchedule(barberId?: string) {
       barbersApi.updateSchedule(barberId as string, schedule),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.barbers.me });
-      if (barberId) qc.invalidateQueries({ queryKey: qk.barbers.schedule(barberId) });
+      if (barberId) {
+        qc.invalidateQueries({ queryKey: qk.barbers.schedule(barberId) });
+        // El "reloj" (day-availability) queda cacheado por fecha; sin esto seguiría
+        // mostrando el horario viejo hasta que expire el staleTime (60s).
+        qc.invalidateQueries({ queryKey: ['barbers', barberId, 'day-availability'] });
+      }
     },
   });
 }

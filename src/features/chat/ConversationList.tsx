@@ -14,7 +14,7 @@ import {
 import { useTheme, useThemedStyles } from '@/theme';
 import { useConversations, useStartChat, type ChatHrefBase } from '@/hooks/useChat';
 import { useBarbers } from '@/hooks/useCatalog';
-import { useCurrentUserId } from '@/hooks/useProfile';
+import { useAdmins, useCurrentUserId } from '@/hooks/useProfile';
 import { formatRelativeTime } from '@/lib/format';
 import type { Conversation } from '@/types';
 import { makeChatStyles } from '@/styles/chat.styles';
@@ -49,10 +49,12 @@ interface Props {
   hrefBase: ChatHrefBase;
   /** Muestra una fila de barberos arriba para iniciar conversación al instante. */
   showBarbers?: boolean;
+  /** Muestra una fila de admins arriba para que el barbero inicie la conversación. */
+  showAdmins?: boolean;
 }
 
-/** Lista de conversaciones reutilizable + acceso rápido para escribir a un barbero. */
-export function ConversationList({ hrefBase, showBarbers = false }: Props) {
+/** Lista de conversaciones reutilizable + acceso rápido para escribir a un barbero/admin. */
+export function ConversationList({ hrefBase, showBarbers = false, showAdmins = false }: Props) {
   const theme = useTheme();
   const styles = useThemedStyles(makeChatStyles);
   const router = useRouter();
@@ -60,12 +62,13 @@ export function ConversationList({ hrefBase, showBarbers = false }: Props) {
   const userId = useCurrentUserId();
   const { data, isLoading } = useConversations(userId);
   const barbers = useBarbers();
+  const admins = useAdmins();
   const chat = useStartChat();
 
   const conversations = data ?? [];
 
-  const startWith = (barberUserId?: string) =>
-    chat.start(barberUserId, hrefBase).catch((e) => toast.showError(e));
+  const startWith = (otherUserId?: string) =>
+    chat.start(otherUserId, hrefBase).catch((e) => toast.showError(e));
 
   return (
     // opaque: el chat queda fuera del fondo decorativo por rol (pedido del diseño).
@@ -95,14 +98,39 @@ export function ConversationList({ hrefBase, showBarbers = false }: Props) {
         </View>
       ) : null}
 
+      {/* Acceso rápido: admins (para que el barbero les escriba primero) */}
+      {showAdmins ? (
+        <View style={{ marginBottom: theme.spacing.lg }}>
+          <SectionHeader title="Escríbele al admin" icon="shield" />
+          {admins.isLoading ? (
+            <Skeleton height={96} radius={theme.radius.lg} />
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {(admins.data ?? []).map((a) => (
+                <Pressable
+                  key={a._id}
+                  onPress={() => startWith(a._id)}
+                  style={{ width: 76, alignItems: 'center', marginRight: theme.spacing.md }}
+                >
+                  <Avatar uri={a.avatar} name={a.name} size={58} />
+                  <AppText variant="caption" numberOfLines={1} style={{ marginTop: 6, maxWidth: 76 }}>
+                    {firstName(a.name)}
+                  </AppText>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      ) : null}
+
       {/* Conversaciones */}
       <SectionHeader title="Conversaciones" icon="chat" />
       {isLoading ? (
         <SkeletonList count={4} />
       ) : conversations.length === 0 ? (
-        showBarbers ? (
+        showBarbers || showAdmins ? (
           <AppText variant="body" muted style={{ paddingVertical: theme.spacing.lg }}>
-            Aún no tienes conversaciones. Toca un barbero de arriba para empezar.
+            Aún no tienes conversaciones. Toca {showBarbers ? 'un barbero' : 'un admin'} de arriba para empezar.
           </AppText>
         ) : (
           <EmptyState icon="chat" title="Sin conversaciones" message="Tus chats aparecerán aquí." />

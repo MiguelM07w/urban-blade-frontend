@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Badge, Card, EmptyState, errorMessage, Icon, Screen, SkeletonList } from '@/components';
+import { AppText, BackHeader, Badge, Card, EmptyState, errorMessage, Icon, Screen, SkeletonList } from '@/components';
 import { useTheme } from '@/theme';
 import { useMyOrders } from '@/hooks/useOrders';
 import { asArray } from '@/lib/collection';
@@ -17,14 +17,16 @@ export default function MyOrdersScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Mis compras" />
         <SkeletonList count={3} />
       </Screen>
     );
   }
   if (isError) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Mis compras" />
         <EmptyState
           icon="warning"
           title="No pudimos cargar tus compras"
@@ -38,7 +40,8 @@ export default function MyOrdersScreen() {
   }
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Mis compras" />
         <EmptyState
           icon="store"
           title="Sin compras"
@@ -53,6 +56,8 @@ export default function MyOrdersScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Mis compras" />
+
       {items.map((o) => {
         const units = o.items.reduce((n, i) => n + i.quantity, 0);
         return (

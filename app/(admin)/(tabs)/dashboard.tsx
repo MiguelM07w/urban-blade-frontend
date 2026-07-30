@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppText, Avatar, Card, ListRow, SectionHeader, SegmentedTabs, Skeleton, StatCard } from '@/components';
 import { ChartLegend, HBarChart, VStackChart, type Bucket } from '@/components/charts/BarCharts';
@@ -103,7 +103,13 @@ export default function AdminDashboard() {
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
           <NotificationBell onPress={() => router.push('/(admin)/notifications' as never)} />
-          <Avatar uri={user?.avatar} name={user?.name} size={44} ring />
+          <Pressable
+            onPress={() => router.push('/(admin)/(tabs)/settings' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Cambiar foto de perfil"
+          >
+            <Avatar uri={user?.avatar} name={user?.name} size={44} ring />
+          </Pressable>
         </View>
       }
     >

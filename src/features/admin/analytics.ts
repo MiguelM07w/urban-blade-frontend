@@ -1,3 +1,4 @@
+import { parseApiDate } from '@/lib/format';
 import type { Appointment, AppointmentStatus, Barber, Service, User } from '@/types';
 
 export type Period = 'day' | 'week' | 'month';
@@ -64,7 +65,10 @@ export function buildBuckets(period: Period): Bucket[] {
 
 function inBucket(dateStr: string | undefined, b: Bucket): boolean {
   if (!dateStr) return false;
-  const d = new Date(dateStr);
+  // parseApiDate: una fecha "YYYY-MM-DD" se lee en hora LOCAL, no UTC — con
+  // new Date() directo, en zonas UTC-negativas "hoy" quedaba antes de la
+  // medianoche local y las citas de hoy no entraban en ningún cubo.
+  const d = parseApiDate(dateStr);
   if (Number.isNaN(d.getTime())) return false;
   return d >= b.start && d < b.end;
 }
@@ -220,7 +224,7 @@ export function earningsTotals(
   let month = 0;
   for (const a of appts) {
     if (a.status !== 'completada') continue;
-    const d = new Date(a.date);
+    const d = parseApiDate(a.date);
     if (Number.isNaN(d.getTime())) continue;
     const p = apptPrice(a, prices);
     if (d >= today && d < tomorrow) day += p;

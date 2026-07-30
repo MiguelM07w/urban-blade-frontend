@@ -5,6 +5,7 @@ import { Badge, ListRow, type IconName } from '@/components';
 import { AdminScreen } from '@/features/admin/AdminScreen';
 import { useTheme } from '@/theme';
 import { useContactMessages } from '@/hooks/useContact';
+import { usePendingTickets } from '@/hooks/usePayments';
 import { asArray } from '@/lib/collection';
 import type { ContactMessage } from '@/types';
 
@@ -18,6 +19,7 @@ const AREAS: Array<{ icon: IconName; title: string; subtitle: string; href: stri
   { icon: 'store', title: 'Pedidos', subtitle: 'Compras, mostrador y entregas', href: '/(admin)/orders' },
   { icon: 'razor', title: 'Barberos', subtitle: 'Barbero del día', href: '/(admin)/barbers' },
   { icon: 'stats', title: 'Reportes', subtitle: 'Métricas y exportación', href: '/(admin)/reports' },
+  { icon: 'shield', title: 'Auditoría', subtitle: 'Registro de acciones sensibles', href: '/(admin)/audit-logs' },
 ];
 
 export default function ManageHub() {
@@ -25,10 +27,19 @@ export default function ManageHub() {
   const router = useRouter();
   const contact = useContactMessages();
   const unreadContact = asArray<ContactMessage>(contact.data).filter((m) => m && !m.isRead).length;
+  const pending = usePendingTickets();
+  const pendingCount = pending.data?.length ?? 0;
 
   return (
     <AdminScreen title="Gestión" subtitle="Administra tu barbería">
       <View style={{ gap: theme.spacing.sm }}>
+        <ListRow
+          icon="cash"
+          title="Cobros pendientes"
+          subtitle="Citas y atenciones de fila por cobrar"
+          onPress={() => router.push('/(admin)/charges' as never)}
+          right={pendingCount > 0 ? <Badge label={pendingCount > 9 ? '9+' : String(pendingCount)} tone="warning" /> : undefined}
+        />
         {AREAS.map((a) => (
           <ListRow
             key={a.title}

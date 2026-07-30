@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Button, Icon, Input, Screen, useToast } from '@/components';
+import { AppText, AuthHeader, Button, Icon, Input, Screen, useToast } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useForgotPassword } from '@/hooks/useAuth';
 import { forgotSchema, type ForgotForm } from '@/lib/validation';
@@ -23,16 +23,16 @@ export default function ForgotPasswordScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const res = await forgot.mutateAsync({ email: values.email.trim() });
-      if (res?.resetToken) {
-        // Desarrollo sin SMTP: el backend devuelve el token para probar el flujo.
-        toast.showSuccess('Modo desarrollo: te prellenamos el código.');
-        router.push(`/(auth)/reset-password?token=${encodeURIComponent(res.resetToken)}` as never);
-      } else {
-        // Producción: el enlace/código viaja por correo.
-        toast.showSuccess('Si el correo existe, te enviamos las instrucciones.');
-        router.push('/(auth)/reset-password');
-      }
+      const email = values.email.trim();
+      const res = await forgot.mutateAsync({ email });
+      // Respuesta siempre genérica (el backend no revela si el email existe) —
+      // avanzamos al paso 2 (verificar código) pase lo que pase.
+      toast.showSuccess('Si el correo existe, te enviamos un código.');
+      // Desarrollo sin SMTP: el backend regresa el código para probar sin revisar el correo.
+      const devCode = res?.resetCode;
+      router.push(
+        `/(auth)/verify-reset-code?email=${encodeURIComponent(email)}${devCode ? `&code=${encodeURIComponent(devCode)}` : ''}` as never,
+      );
     } catch (e) {
       toast.showError(e);
     }
@@ -40,16 +40,12 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen scroll keyboardAvoiding gradient>
-      <View style={styles.header}>
-        <View style={styles.brandMark}>
-          <Icon name="mail" size={30} color={theme.colors.primary} />
-        </View>
-        <AppText variant="title">Recuperar contraseña</AppText>
-        <View style={styles.titleAccent} />
-        <AppText variant="body" muted style={styles.subtitle}>
-          Ingresa tu correo y te enviaremos un enlace con el código para restablecerla.
-        </AppText>
-      </View>
+      <AuthHeader
+        icon={<Icon name="mail" size={30} color={theme.colors.primary} />}
+        kicker="Recuperación"
+        title="Recuperar contraseña"
+        subtitle="Ingresa tu correo y te enviaremos un código de 6 dígitos para restablecerla."
+      />
 
       <View style={styles.form}>
         <Controller
@@ -75,7 +71,7 @@ export default function ForgotPasswordScreen() {
 
       <View style={styles.footerRow}>
         <Icon name="chevronBack" size={16} color={theme.colors.primary} />
-        <AppText variant="body" color={theme.colors.primary} weight="semibold" onPress={() => router.push('/(auth)/reset-password')}>
+        <AppText variant="body" color={theme.colors.primary} weight="semibold" onPress={() => router.push('/(auth)/verify-reset-code')}>
           Ya tengo un código
         </AppText>
       </View>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import {
   Card,
   Icon,
   Input,
+  PhoneInput,
   Screen,
   SectionHeader,
   SkeletonList,
@@ -20,11 +21,9 @@ import { useTheme, useThemedStyles } from '@/theme';
 import { useLogout } from '@/hooks/useAuth';
 import { useUpdateProfile, useUser } from '@/hooks/useProfile';
 import {
-  useAddPortfolio,
   useBarberPortfolioData,
   useBarberScheduleData,
   useMyBarberProfile,
-  useRemovePortfolio,
   useUpdateBarberProfile,
   useUpdateSchedule,
 } from '@/hooks/useBarberDashboard';
@@ -32,6 +31,7 @@ import { ScheduleEditor, scheduleError } from '@/features/barber/ScheduleEditor'
 import { pickFromLibrary } from '@/lib/imagePicker';
 import { uploadImage } from '@/lib/upload';
 import { qk } from '@/lib/queryKeys';
+import { localPhoneDigits, PHONE_DEFAULT_PREFIX } from '@/lib/validation';
 import type { ScheduleItemDto } from '@/types';
 import { makeBarberStyles } from '@/styles/barber.styles';
 
@@ -41,6 +41,7 @@ export default function BarberProfileScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const qc = useQueryClient();
+  const router = useRouter();
 
   // Fuente fiable del perfil de barbero (trae barber._id y user poblado).
   const profile = useMyBarberProfile();
@@ -51,10 +52,11 @@ export default function BarberProfileScreen() {
   // El User completo aporta el teléfono (no viene en barber.user).
   const fullUser = useUser(userId);
 
+  // Solo la cuenta (para el contador de la tarjeta); la gestión completa (subir/quitar
+  // fotos) vive en su propia pantalla — así esta pantalla no crece sin límite y el
+  // botón de "Cerrar sesión" del final siempre queda alcanzable.
   const portfolio = useBarberPortfolioData(barberId);
   const schedule = useBarberScheduleData(barberId);
-  const addPortfolio = useAddPortfolio(barberId);
-  const removePortfolio = useRemovePortfolio(barberId);
   const updateSchedule = useUpdateSchedule(barberId);
   const updateBarber = useUpdateBarberProfile(barberId);
   const updateAccount = useUpdateProfile();
@@ -84,7 +86,7 @@ export default function BarberProfileScreen() {
   }, [barber]);
 
   useEffect(() => {
-    if (fullUser.data?.phone) setPhone(fullUser.data.phone);
+    if (fullUser.data?.phone) setPhone(localPhoneDigits(fullUser.data.phone));
   }, [fullUser.data?.phone]);
 
   // Copia local editable del horario.
@@ -126,9 +128,10 @@ export default function BarberProfileScreen() {
       return;
     }
     try {
+      const digits = phone.trim();
       await updateAccount.mutateAsync({
         name: name.trim(),
-        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        ...(digits ? { phone: `${PHONE_DEFAULT_PREFIX}${digits}` } : {}),
         ...(avatar ? { avatar } : {}),
       });
       qc.invalidateQueries({ queryKey: qk.barbers.me }); // refresca el encabezado
@@ -159,43 +162,6 @@ export default function BarberProfileScreen() {
     } catch (e) {
       toast.showError(e);
     }
-  };
-
-  const onAddPhoto = async () => {
-    const { uri, permissionDenied } = await pickFromLibrary(false);
-    if (permissionDenied) {
-      toast.show({ message: 'Concede acceso a tus fotos para subir al portafolio.' });
-      return;
-    }
-    if (!uri) return;
-    setUploading(true);
-    try {
-      const result = await uploadImage(uri, 'portfolio');
-      await addPortfolio.mutateAsync(result.url);
-      toast.showSuccess('Foto agregada al portafolio.');
-    } catch (e) {
-      toast.showError(e);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const confirmRemovePhoto = (uri: string) => {
-    Alert.alert('Quitar foto', '¿Eliminar esta foto de tu portafolio?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Quitar',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await removePortfolio.mutateAsync(uri);
-            toast.showSuccess('Foto eliminada del portafolio.');
-          } catch (e) {
-            toast.showError(e);
-          }
-        },
-      },
-    ]);
   };
 
   const onSaveSchedule = async () => {
@@ -264,7 +230,7 @@ export default function BarberProfileScreen() {
             {/* --- Cuenta --- */}
             <SectionHeader title="Cuenta" icon="person" />
             <Input label="Nombre" value={name} onChangeText={setName} autoCapitalize="words" />
-            <Input label="Teléfono" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Opcional" />
+            <PhoneInput label="Teléfono" value={phone} onChangeText={setPhone} />
             <AppText variant="label" muted style={{ marginBottom: theme.spacing.sm }}>
               Correo (no editable)
             </AppText>
@@ -316,32 +282,45 @@ export default function BarberProfileScreen() {
               />
             </View>
 
-            {/* --- Portafolio --- */}
+            {/* --- Portafolio: entra a su propia pantalla, no crece esta --- */}
             <View style={{ marginTop: theme.spacing.xl }}>
               <SectionHeader title="Portafolio" icon="images" />
-              {(portfolio.data?.length ?? 0) > 0 ? (
-                <View style={[styles.portfolioGrid, { marginBottom: theme.spacing.md }]}>
-                  {(portfolio.data ?? []).map((uri, i) => (
-                    <View key={i} style={styles.portfolioCell}>
-                      <Image source={{ uri }} style={styles.portfolioImg} contentFit="cover" />
-                      <Pressable
-                        style={styles.portfolioRemove}
-                        hitSlop={6}
-                        onPress={() => confirmRemovePhoto(uri)}
-                        accessibilityRole="button"
-                        accessibilityLabel="Quitar foto del portafolio"
-                      >
-                        <Icon name="trash" size={14} color="#fff" />
-                      </Pressable>
-                    </View>
-                  ))}
+              <Card onPress={() => router.push('/(barber)/portfolio')} style={{ width: '100%' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+                  <View
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 16,
+                      backgroundColor: theme.colors.primarySoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icon name="images" size={24} color={theme.colors.primary} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="subtitle">
+                      {portfolio.data?.length ?? 0} foto{(portfolio.data?.length ?? 0) === 1 ? '' : 's'}
+                    </AppText>
+                    <AppText variant="caption" muted>
+                      Sube y administra las fotos de tus trabajos
+                    </AppText>
+                  </View>
+                  <View
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 16,
+                      backgroundColor: theme.colors.surfaceAlt,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icon name="chevronRight" size={18} color={theme.colors.primary} />
+                  </View>
                 </View>
-              ) : (
-                <AppText variant="caption" muted style={{ marginBottom: theme.spacing.md }}>
-                  Agrega fotos de tus trabajos para que los clientes te conozcan.
-                </AppText>
-              )}
-              <Button title="Agregar foto" icon="add" variant="secondary" loading={uploading} onPress={onAddPhoto} />
+              </Card>
             </View>
 
             {/* --- Horario --- */}

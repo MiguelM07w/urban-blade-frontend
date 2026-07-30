@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { appointmentsApi, usersApi } from '@/api/endpoints';
 import { qk } from '@/lib/queryKeys';
+import { isToday, minutesOfDay, nowMinutesLocal } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth.store';
 import type {
   Appointment,
@@ -41,11 +42,25 @@ export function useMyAppointments() {
   return { ...query, upcoming, past };
 }
 
-export function useAvailableSlots(barberId?: string, date?: string, serviceId?: string) {
+/**
+ * `excludePast` (default true) quita del listado las horas de hoy que ya pasaron —
+ * correcto para la reserva del cliente. El walk-in registra atenciones que YA
+ * ocurrieron (se atendió a las 9am, se registra a las 4pm), así que ese flujo debe
+ * pasar `excludePast: false` para seguir ofreciendo horas de hoy ya transcurridas.
+ */
+export function useAvailableSlots(
+  barberId?: string,
+  date?: string,
+  serviceId?: string,
+  opts?: { excludePast?: boolean },
+) {
+  const excludePast = opts?.excludePast ?? true;
   return useQuery({
     queryKey: qk.appointments.slots(barberId ?? '', date ?? '', serviceId),
     queryFn: () => appointmentsApi.availableSlots(barberId as string, date as string, serviceId),
     enabled: !!barberId && !!date,
+    select: (slots) =>
+      excludePast && date && isToday(date) ? slots.filter((s) => minutesOfDay(s) > nowMinutesLocal()) : slots,
   });
 }
 

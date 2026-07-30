@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { AppText, Badge, Card, EmptyState, Icon, IconButton, Skeleton, useToast } from '@/components';
+import { AppText, Badge, Card, EmptyState, Icon, IconButton, Pagination, Skeleton, useToast } from '@/components';
 import { AdminScreen } from '@/features/admin/AdminScreen';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useProducts } from '@/hooks/useCatalog';
@@ -11,6 +11,8 @@ import { PRODUCT_CATEGORY_LABELS } from '@/types';
 import { formatCurrency } from '@/lib/format';
 import { makeAdminCardStyles } from '@/styles/adminCard.styles';
 
+const PAGE_SIZE = 10;
+
 export default function AdminProductsList() {
   const theme = useTheme();
   const styles = useThemedStyles(makeAdminCardStyles);
@@ -18,6 +20,16 @@ export default function AdminProductsList() {
   const toast = useToast();
   const { data, isLoading } = useProducts();
   const del = useDeleteProduct();
+
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil((data?.length ?? 0) / PAGE_SIZE));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+  const pageItems = useMemo(
+    () => (data ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [data, page],
+  );
 
   const openForm = (id?: string) =>
     router.push((id ? `/(admin)/products/form?id=${id}` : '/(admin)/products/form') as never);
@@ -52,7 +64,8 @@ export default function AdminProductsList() {
       ) : !data || data.length === 0 ? (
         <EmptyState icon="store" title="Sin productos" actionLabel="Crear producto" actionIcon="add" onAction={() => openForm()} />
       ) : (
-        data.map((p) => {
+        <>
+        {pageItems.map((p) => {
           const inStock = (p.stock ?? 0) > 0;
           return (
             <Card key={p._id} style={styles.card}>
@@ -111,7 +124,9 @@ export default function AdminProductsList() {
               </View>
             </Card>
           );
-        })
+        })}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} totalItems={data.length} pageSize={PAGE_SIZE} />
+        </>
       )}
     </AdminScreen>
   );

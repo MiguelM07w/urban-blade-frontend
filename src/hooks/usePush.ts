@@ -17,9 +17,16 @@ function handleNotificationData(data: Record<string, unknown>) {
   const queueEntryId = data.queueEntryId as string | undefined;
   const orderId = data.orderId as string | undefined;
   const contactEmail = data.email as string | undefined; // aviso_admin: nuevo mensaje de contacto
+  const ticketId = data.ticketId as string | undefined; // aviso_admin: cobro pendiente (cita o fila)
+  const guestName = data.guestName as string | undefined;
   if (conversationId) {
     // El chat existe para los 3 roles; navegamos al hilo con el conversationId.
     router.push(`${base}/chat/${conversationId}` as never);
+  } else if (ticketId && role === 'admin') {
+    // Cobro pendiente (cita completada o atención de fila) — antes que queueEntryId
+    // genérico, porque este lleva directo al cobro de ESE ticket.
+    const qs = guestName ? `?ticketId=${ticketId}&guestName=${encodeURIComponent(guestName)}` : `?ticketId=${ticketId}`;
+    router.push(`/(admin)/charges${qs}` as never);
   } else if (orderId) {
     // "Compra lista para recoger": cliente → su compra; staff → panel de pedidos.
     const orderHref = role === 'client' ? `/(client)/orders/${orderId}` : '/(admin)/orders';

@@ -44,6 +44,9 @@ export const makeChatStyles = (t: Theme) =>
       borderBottomLeftRadius: 4,
     },
     inputBar: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
       flexDirection: 'row',
       alignItems: 'center',
       gap: t.spacing.sm,

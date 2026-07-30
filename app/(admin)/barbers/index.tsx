@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Avatar, Card, EmptyState, Icon, IconButton, Skeleton, useToast } from '@/components';
+import { AppText, Avatar, Card, EmptyState, Icon, IconButton, Pagination, Skeleton, useToast } from '@/components';
 import { AdminScreen } from '@/features/admin/AdminScreen';
 import { useTheme } from '@/theme';
 import { useBarbers } from '@/hooks/useCatalog';
 import { useSetBarberOfTheDay } from '@/hooks/useAdmin';
 import { useStartChat } from '@/hooks/useChat';
+
+const PAGE_SIZE = 10;
 
 export default function AdminBarbersList() {
   const theme = useTheme();
@@ -15,6 +17,16 @@ export default function AdminBarbersList() {
   const { data, isLoading } = useBarbers();
   const setBotd = useSetBarberOfTheDay();
   const chat = useStartChat();
+
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil((data?.length ?? 0) / PAGE_SIZE));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+  const pageItems = useMemo(
+    () => (data ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [data, page],
+  );
 
   const onToggle = async (id: string, value: boolean) => {
     try {
@@ -32,7 +44,8 @@ export default function AdminBarbersList() {
       ) : !data || data.length === 0 ? (
         <EmptyState icon="razor" title="Sin barberos" />
       ) : (
-        data.map((b) => (
+        <>
+        {pageItems.map((b) => (
           <Card key={b._id} style={{ marginBottom: theme.spacing.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
               <Avatar uri={b.user?.avatar} name={b.user?.name} size={52} ring={b.isBarberOfTheDay} />
@@ -64,7 +77,9 @@ export default function AdminBarbersList() {
               </View>
             </View>
           </Card>
-        ))
+        ))}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} totalItems={data.length} pageSize={PAGE_SIZE} />
+        </>
       )}
     </AdminScreen>
   );

@@ -1,11 +1,24 @@
 import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useStripe } from '@stripe/stripe-react-native';
-import { paymentsApi } from '@/api/endpoints';
+import { paymentsApi, ticketsApi } from '@/api/endpoints';
 import { qk } from '@/lib/queryKeys';
 import { useAuthStore } from '@/stores/auth.store';
 import { STRIPE_ENABLED } from '@/lib/env';
 import type { Payment } from '@/types';
+
+/**
+ * Cola de cobro (admin): tickets aún no pagados — citas completadas y atenciones de
+ * fila. Fuente de verdad de "qué falta cobrar" (no depende solo del push).
+ */
+export function usePendingTickets() {
+  return useQuery({
+    queryKey: qk.tickets.pending,
+    queryFn: ticketsApi.pending,
+    refetchOnMount: 'always',
+    refetchInterval: 20_000,
+  });
+}
 
 /** Historial de pagos del cliente. */
 export function usePaymentHistory(clientId?: string) {
@@ -17,12 +30,15 @@ export function usePaymentHistory(clientId?: string) {
   });
 }
 
-/** Cobro en efectivo (staff). El monto/cliente salen del ticket. SOLO para pantallas de staff. */
+/** Cobro en efectivo. SOLO admin (el backend rechaza con 403 a barbero/cliente). */
 export function useCashCharge() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ticketId: string) => paymentsApi.cash({ ticket: ticketId, method: 'efectivo' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.payments.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.payments.all });
+      qc.invalidateQueries({ queryKey: qk.tickets.pending });
+    },
   });
 }
 
@@ -45,6 +61,8 @@ export function useRefundPayment() {
       qc.invalidateQueries({ queryKey: qk.payments.all });
       qc.invalidateQueries({ queryKey: qk.payments.byClient(payment.client) });
       qc.invalidateQueries({ queryKey: qk.tickets.byClient(payment.client) });
+      // El ticket vuelve a "pendiente" tras el reembolso: reaparece en la cola de cobro.
+      qc.invalidateQueries({ queryKey: qk.tickets.pending });
     },
   });
 }
@@ -73,11 +91,10 @@ async function pollUntilPaid(paymentId: string): Promise<PayResult> {
  * La FUENTE DE VERDAD es el estado del pago (`GET /payments/:id`), NUNCA el resultado
  * de `presentPaymentSheet`. Tras el sheet sin error, hacemos polling hasta ver 'pagado'.
  *
- * IMPORTANTE — `targetClientId`: cuando el STAFF cobra el ticket de OTRO usuario (p. ej.
- * desde la Caja del barbero), pásalo explícitamente. Sin esto, la invalidación posterior
- * usaría el id del staff logueado (no el del cliente dueño del ticket) y la pantalla del
- * cliente/la Caja no verían el cambio reflejado. Cuando el propio cliente paga su ticket,
- * omite el argumento: usa su propio id de sesión.
+ * SOLO admin: `POST /payments/stripe/intent` rechaza con 403 a barbero y cliente — el
+ * cobro está centralizado en el admin/recepción. Pásale siempre `targetClientId` (el
+ * dueño del ticket, no el admin logueado) para que la invalidación posterior refresque
+ * las pantallas correctas.
  */
 export function usePayTicket(targetClientId?: string) {
   const qc = useQueryClient();
@@ -94,6 +111,7 @@ export function usePayTicket(targetClientId?: string) {
         qc.invalidateQueries({ queryKey: qk.tickets.byClient(clientId) });
       }
       qc.invalidateQueries({ queryKey: qk.tickets.receipt(ticketId) });
+      qc.invalidateQueries({ queryKey: qk.tickets.pending });
     },
     [qc, clientId],
   );

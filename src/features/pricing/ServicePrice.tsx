@@ -34,6 +34,14 @@ export function ServicePrice({ serviceId, basePrice, variant = 'inline', showPro
   const { data: q } = useServiceQuote(serviceId);
   const hasDiscount = !!q && q.discount > 0;
   const finalPrice = q ? q.finalPrice : basePrice;
+  // Mismo orden de prioridad que en Reserva: gratis > cupón canjeado > promoción.
+  const badgeLabel = q?.freeService
+    ? 'Servicio gratis por fidelización'
+    : q?.coupon?.autoApplied
+      ? `Cupón ${q.coupon.code} (canjeado)`
+      : q?.promotion
+        ? promoLabel(q.promotion)
+        : null;
 
   if (variant === 'detail') {
     return (
@@ -48,7 +56,7 @@ export function ServicePrice({ serviceId, basePrice, variant = 'inline', showPro
             </AppText>
           ) : null}
         </View>
-        {hasDiscount && showPromo && q!.promotion ? (
+        {hasDiscount && showPromo && badgeLabel ? (
           <View
             style={{
               flexDirection: 'row',
@@ -64,7 +72,7 @@ export function ServicePrice({ serviceId, basePrice, variant = 'inline', showPro
           >
             <Icon name="gift" size={13} color={theme.colors.primary} />
             <AppText variant="caption" color={theme.colors.primary} weight="semibold">
-              {promoLabel(q!.promotion)}
+              {badgeLabel}
             </AppText>
           </View>
         ) : null}

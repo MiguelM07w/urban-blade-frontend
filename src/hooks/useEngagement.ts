@@ -98,6 +98,18 @@ export function useMarkNotificationRead(userId?: string) {
   });
 }
 
+// No hay endpoint de "marcar todas" en el backend; se marca cada una sin leer en
+// paralelo y se invalida una sola vez al terminar.
+export function useMarkAllNotificationsRead(userId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => notificationsApi.markRead(id))),
+    onSuccess: () => {
+      if (userId) qc.invalidateQueries({ queryKey: qk.notifications.byUser(userId) });
+    },
+  });
+}
+
 /**
  * Cuenta de MENSAJES de chat sin leer para el usuario actual. Se apoya en las
  * notificaciones persistidas de tipo `nuevo_mensaje` (una por mensaje recibido),

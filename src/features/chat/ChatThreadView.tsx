@@ -31,7 +31,8 @@ export function ChatThreadView({ conversationId }: { conversationId?: string }) 
   const listRef = useRef<FlatList<Message>>(null);
 
   // Altura real del teclado. Con edge-to-edge en Android, KeyboardAvoidingView no
-  // reacomoda bien; medimos el teclado y subimos la barra de escritura justo encima.
+  // reacomoda bien; medimos el teclado y pegamos la barra de escritura justo encima
+  // (estilo WhatsApp), con position:absolute — ver `bottomOffset` más abajo.
   const [keyboard, setKeyboard] = useState(0);
   useEffect(() => {
     const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -43,6 +44,15 @@ export function ChatThreadView({ conversationId }: { conversationId?: string }) 
       hide.remove();
     };
   }, []);
+
+  // Distancia de la barra al borde inferior real de la pantalla: con el teclado
+  // abierto, pegada justo encima (altura reportada por el SO, sin restar nada más);
+  // cerrado, sobre el área segura inferior (gesture bar / home indicator).
+  const bottomOffset = keyboard > 0 ? keyboard : Math.max(insets.bottom, theme.spacing.md);
+
+  // Altura real de la barra (medida), para reservarle espacio al final de la lista
+  // y que el último mensaje no quede tapado detrás de ella.
+  const [barHeight, setBarHeight] = useState(76);
 
   // Al abrir/cambiar el teclado, mantén visible el último mensaje.
   useEffect(() => {
@@ -130,10 +140,11 @@ export function ChatThreadView({ conversationId }: { conversationId?: string }) 
       ) : (
         <FlatList
           ref={listRef}
+          style={{ flex: 1 }}
           data={messages ?? []}
           keyExtractor={(m) => m._id}
           renderItem={renderItem}
-          contentContainerStyle={styles.messagesContent}
+          contentContainerStyle={[styles.messagesContent, { paddingBottom: theme.spacing.lg + barHeight + bottomOffset }]}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
@@ -145,18 +156,8 @@ export function ChatThreadView({ conversationId }: { conversationId?: string }) 
       )}
 
       <View
-        style={[
-          styles.inputBar,
-          {
-            // Con el teclado abierto lo dejamos PEGADO encima (estilo WhatsApp). En Android
-            // edge-to-edge, la altura del teclado incluye la barra de navegación, por eso
-            // restamos el inset inferior para que no quede flotando muy arriba.
-            paddingBottom:
-              keyboard > 0
-                ? Math.max(theme.spacing.md, keyboard - insets.bottom)
-                : Math.max(insets.bottom, theme.spacing.md),
-          },
-        ]}
+        onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+        style={[styles.inputBar, { bottom: bottomOffset }]}
       >
         <TextInput
           style={[styles.textInput, { color: theme.colors.text, fontFamily: theme.fonts.body }]}

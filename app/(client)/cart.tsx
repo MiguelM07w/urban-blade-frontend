@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { AppText, Button, Card, EmptyState, Icon, Screen, useToast } from '@/components';
+import { AppText, BackHeader, Button, Card, EmptyState, Icon, Screen, useToast } from '@/components';
 import { useTheme } from '@/theme';
 import { cartTotal, useCart } from '@/stores/cart.store';
 import { useCreateOrder } from '@/hooks/useOrders';
@@ -18,7 +18,7 @@ function Stepper({
   onChange: (n: number) => void;
 }) {
   const theme = useTheme();
-  const btn = (icon: 'add' | 'close', delta: number, disabled?: boolean) => (
+  const btn = (icon: 'add' | 'remove', delta: number, disabled?: boolean) => (
     <Pressable
       disabled={disabled}
       onPress={() => onChange(qty + delta)}
@@ -37,7 +37,7 @@ function Stepper({
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      {btn('close', -1)}
+      {btn('remove', -1)}
       <AppText weight="semibold" style={{ minWidth: 18, textAlign: 'center' }}>
         {qty}
       </AppText>
@@ -73,7 +73,8 @@ export default function CartScreen() {
 
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Carrito" />
         <EmptyState
           icon="store"
           title="Tu carrito está vacío"
@@ -88,6 +89,7 @@ export default function CartScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Carrito" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: theme.spacing.md }}>
         <Icon name="navigate" size={16} color={theme.colors.primary} />
         <AppText variant="caption" muted style={{ flex: 1 }}>

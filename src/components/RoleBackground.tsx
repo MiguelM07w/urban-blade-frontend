@@ -5,16 +5,84 @@ import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg'
 import Animated, {
   Easing,
   interpolate,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '@/theme';
+import { BlueprintGrid } from './BlueprintGrid';
+import { GridPattern } from './GridPattern';
 import type { Role } from '@/types';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 // Acento dorado de la marca en rgba (misma paleta para los 3 roles).
 const gold = (a: number) => `rgba(199,154,59,${a})`;
+const champagne = (a: number) => `rgba(248,224,150,${a})`;
+
+/** Nodo "vivo" de la retícula de admin: respira en opacidad y tamaño, en loop lento. */
+function DataNode({
+  cx,
+  cy,
+  color,
+  dark,
+  duration,
+  delay,
+}: {
+  cx: number;
+  cy: number;
+  color: string;
+  dark: boolean;
+  duration: number;
+  delay: number;
+}) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(delay, withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.sin) }), -1, true));
+  }, [t, duration, delay]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    opacity: interpolate(t.value, [0, 1], [dark ? 0.32 : 0.26, dark ? 0.88 : 0.72]),
+    r: interpolate(t.value, [0, 1], [2.3, 3.6]),
+  }));
+
+  return <AnimatedCircle cx={cx} cy={cy} fill={color} animatedProps={animatedProps} />;
+}
+
+/** Un pulso de "dato" que recorre una línea de la retícula y se desvanece en cada punta. */
+function DataPulse({
+  x1,
+  y1,
+  x2,
+  y2,
+  duration,
+  delay,
+  color,
+}: {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  duration: number;
+  delay: number;
+  color: string;
+}) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(delay, withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false));
+  }, [t, duration, delay]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    cx: interpolate(t.value, [0, 1], [x1, x2]),
+    cy: interpolate(t.value, [0, 1], [y1, y2]),
+    opacity: interpolate(t.value, [0, 0.12, 0.88, 1], [0, 1, 1, 0]),
+  }));
+
+  return <AnimatedCircle r={2.4} fill={color} animatedProps={animatedProps} />;
+}
 
 // --- Seda dorada / aurora: bandas de luz que se desplazan, rotan y "respiran" ---
 interface BandCfg {
@@ -148,61 +216,62 @@ export function RoleBackground({ role, animated = false }: { role?: Role; animat
       const grid: React.ReactNode[] = [];
       for (let c = 1; c < cols; c++) {
         const x = (c * W) / cols;
-        grid.push(<Line key={`v${c}`} x1={x} y1={0} x2={x} y2={H} stroke={gold(dark ? 0.05 : 0.04)} strokeWidth={1} />);
+        grid.push(<Line key={`v${c}`} x1={x} y1={0} x2={x} y2={H} stroke={gold(dark ? 0.08 : 0.06)} strokeWidth={1} />);
       }
       for (let rw = 1; rw < rows; rw++) {
         const y = (rw * H) / rows;
-        grid.push(<Line key={`h${rw}`} x1={0} y1={y} x2={W} y2={y} stroke={gold(dark ? 0.05 : 0.04)} strokeWidth={1} />);
+        grid.push(<Line key={`h${rw}`} x1={0} y1={y} x2={W} y2={y} stroke={gold(dark ? 0.08 : 0.06)} strokeWidth={1} />);
       }
+      // Los nodos "brillantes" respiran de verdad (DataNode); el resto queda como
+      // textura fija, algo más viva que antes pero sin animar 50+ nodos a la vez.
       const nodes: React.ReactNode[] = [];
       for (let c = 1; c < cols; c++) {
         for (let rw = 1; rw < rows; rw++) {
-          const bright = rng() > 0.86;
-          nodes.push(
-            <Circle
-              key={`n${c}-${rw}`}
-              cx={(c * W) / cols}
-              cy={(rw * H) / rows}
-              r={bright ? 3 : 1.5}
-              fill={gold(bright ? (dark ? 0.55 : 0.45) : dark ? 0.14 : 0.12)}
-            />,
-          );
+          const roll = rng();
+          const cx = (c * W) / cols;
+          const cy = (rw * H) / rows;
+          if (roll > 0.86) {
+            nodes.push(
+              <DataNode
+                key={`n${c}-${rw}`}
+                cx={cx}
+                cy={cy}
+                dark={dark}
+                color={roll > 0.94 ? champagne(1) : gold(1)}
+                duration={2200 + rng() * 3000}
+                delay={rng() * 3500}
+              />,
+            );
+          } else {
+            nodes.push(<Circle key={`n${c}-${rw}`} cx={cx} cy={cy} r={1.5} fill={gold(dark ? 0.2 : 0.16)} />);
+          }
         }
       }
+      // Un par de "pulsos de datos" recorriendo una línea vertical y una horizontal,
+      // como tráfico moviéndose por la red — el toque que más se lee como "vivo".
+      const vLineX = (3 * W) / cols;
+      const hLineY = (6 * H) / rows;
       return (
         <>
-          <Circle cx={W * 0.15} cy={H * 0.1} r={140} fill="url(#glow)" />
+          <Circle cx={W * 0.15} cy={H * 0.1} r={150} fill="url(#glow)" />
+          <Circle cx={W * 0.88} cy={H * 0.9} r={110} fill="url(#glow)" />
           {grid}
           {nodes}
+          <DataPulse x1={vLineX} y1={0} x2={vLineX} y2={H} duration={5200} delay={0} color={gold(0.9)} />
+          <DataPulse x1={0} y1={hLineY} x2={W} y2={hLineY} duration={6400} delay={1800} color={champagne(0.9)} />
         </>
       );
     }
 
-    // client EN LA APP (animado): dos halos suaves que dan profundidad detrás de la seda.
+    // client EN LA APP (animado): un halo sutil arriba a la derecha le da
+    // profundidad; el resto de la vida lo aporta BlueprintGrid (montado más abajo).
     if (animated) {
-      return (
-        <>
-          <Circle cx={W * 0.2} cy={H * 0.12} r={210} fill="url(#glow)" />
-          <Circle cx={W * 0.85} cy={H * 0.82} r={230} fill="url(#glow)" />
-        </>
-      );
+      return <Circle cx={W * 0.85} cy={H * 0.08} r={170} fill="url(#glow)" />;
     }
 
-    // client en AUTH (estático): orbes bokeh + polvo dorado (como estaban los formularios).
-    const rng = makeRng(7);
-    const orbs = Array.from({ length: 5 }, (_, i) => (
-      <Circle key={`o${i}`} cx={rng() * W} cy={rng() * H} r={50 + rng() * 100} fill="url(#orb)" />
-    ));
-    const dust = Array.from({ length: 18 }, (_, i) => (
-      <Circle key={`d${i}`} cx={rng() * W} cy={rng() * H} r={0.8 + rng() * 2} fill={gold(dark ? 0.4 : 0.3)} />
-    ));
-    return (
-      <>
-        <Circle cx={W * 0.2} cy={H * 0.12} r={150} fill="url(#glow)" />
-        {orbs}
-        {dust}
-      </>
-    );
+    // client en AUTH (estático): el halo dorado se mantiene; la cuadrícula de
+    // líneas (GridPattern, montada más abajo, 100% estática) forma el patrón de cuadros.
+    return <Circle cx={W * 0.2} cy={H * 0.12} r={150} fill="url(#glow)" />;
   }, [r, W, H, dark, animated]);
 
   return (
@@ -210,10 +279,6 @@ export function RoleBackground({ role, animated = false }: { role?: Role; animat
       <LinearGradient colors={theme.gradients.hero} style={StyleSheet.absoluteFill} />
       <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id="orb" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="rgb(199,154,59)" stopOpacity={dark ? 0.18 : 0.14} />
-            <Stop offset="1" stopColor="rgb(199,154,59)" stopOpacity="0" />
-          </RadialGradient>
           <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="rgb(222,170,70)" stopOpacity={dark ? 0.28 : 0.2} />
             <Stop offset="1" stopColor="rgb(222,170,70)" stopOpacity="0" />
@@ -221,7 +286,11 @@ export function RoleBackground({ role, animated = false }: { role?: Role; animat
         </Defs>
         {art}
       </Svg>
-      {r === 'client' && animated ? <SilkBands W={W} H={H} dark={dark} /> : null}
+      {/* Prueba: variante del patrón de cuadrícula del login (inspirada en él, no la
+          misma pieza) probándose como reemplazo de las bandas de seda animadas
+          en las pantallas del cliente ya logueado. */}
+      {r === 'client' && animated ? <BlueprintGrid W={W} H={H} dark={dark} /> : null}
+      {r === 'client' && !animated ? <GridPattern W={W} H={H} dark={dark} /> : null}
       {/* Máscara superior: funde el fondo con el header (evita un "corte" visible bajo la barra). */}
       <LinearGradient
         pointerEvents="none"

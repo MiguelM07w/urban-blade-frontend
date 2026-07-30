@@ -9,11 +9,12 @@ interface Props {
   size?: number;
   color?: string;
   variant?: 'solid' | 'soft' | 'ghost';
+  disabled?: boolean;
   style?: ViewStyle;
 }
 
 /** Botón circular con un icono. */
-export function IconButton({ icon, onPress, size = 44, color, variant = 'soft', style }: Props) {
+export function IconButton({ icon, onPress, size = 44, color, variant = 'soft', disabled = false, style }: Props) {
   const theme = useTheme();
   const { colors } = theme;
 
@@ -24,6 +25,7 @@ export function IconButton({ icon, onPress, size = 44, color, variant = 'soft', 
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       hitSlop={8}
       style={({ pressed }) => [
         {
@@ -33,7 +35,7 @@ export function IconButton({ icon, onPress, size = 44, color, variant = 'soft', 
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: bg,
-          opacity: pressed ? 0.7 : 1,
+          opacity: disabled ? 0.35 : pressed ? 0.7 : 1,
         },
         style,
       ]}

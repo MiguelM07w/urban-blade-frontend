@@ -8,7 +8,7 @@ import { asArray } from '@/lib/collection';
 import type { AppNotification } from '@/types';
 
 /** Campana de notificaciones con contador de no leídas. Visible para acceso rápido. */
-export function NotificationBell({ onPress }: { onPress: () => void }) {
+export function NotificationBell({ onPress, size = 44 }: { onPress: () => void; size?: number }) {
   const theme = useTheme();
   const userId = useCurrentUserId();
   const { data } = useNotifications(userId);
@@ -19,9 +19,9 @@ export function NotificationBell({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       hitSlop={8}
       style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: theme.colors.surfaceAlt,
@@ -31,7 +31,7 @@ export function NotificationBell({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={`Notificaciones${unread > 0 ? `, ${unread} sin leer` : ''}`}
     >
-      <Icon name="bell" size={22} color={theme.colors.text} />
+      <Icon name="bell" size={size * 0.5} color={theme.colors.text} />
       {unread > 0 ? (
         <View
           style={{

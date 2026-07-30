@@ -22,6 +22,7 @@ export const makeAuthStyles = (t: Theme) =>
     header: {
       marginTop: t.spacing.xl,
       marginBottom: t.spacing.xl,
+      alignItems: 'center', // todo el bloque decorativo (kicker/título/acento/subtítulo) centrado
     },
     brandMark: {
       width: 64,
@@ -32,7 +33,6 @@ export const makeAuthStyles = (t: Theme) =>
       borderColor: t.colors.primary,
       alignItems: 'center',
       justifyContent: 'center',
-      alignSelf: 'center', // centrado horizontal (UB / icono en medio)
       marginBottom: t.spacing.lg,
     },
     brandMonogram: {
@@ -44,17 +44,40 @@ export const makeAuthStyles = (t: Theme) =>
       textAlignVertical: 'center', // Android
       includeFontPadding: false, // Android: quita el padding interno de la fuente
     },
-    titleAccent: {
-      width: 36,
-      height: 3,
-      borderRadius: 2,
-      backgroundColor: t.colors.primary,
+    kicker: {
+      letterSpacing: 3,
+      textTransform: 'uppercase',
+      fontSize: 11,
+    },
+    headerTitle: {
+      textAlign: 'center',
+      marginTop: 2,
+    },
+    // Separador ornamental centrado: línea que se desvanece hacia afuera + un rombo
+    // en medio, en vez de la barra sólida plana que había antes.
+    accentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
       marginTop: t.spacing.sm,
       marginBottom: t.spacing.xs,
+    },
+    accentLine: {
+      width: 30,
+      height: 1.5,
+      borderRadius: 1,
+    },
+    accentDot: {
+      width: 5,
+      height: 5,
+      backgroundColor: t.colors.primary,
+      transform: [{ rotate: '45deg' }],
     },
     subtitle: {
       marginTop: t.spacing.xs,
       lineHeight: 20,
+      textAlign: 'center',
+      maxWidth: 300,
     },
 
     // ---------- Formulario ----------

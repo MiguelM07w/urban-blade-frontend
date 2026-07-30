@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Badge, Button, Card, EmptyState, Icon, Skeleton, useToast } from '@/components';
+import { AppText, Badge, Button, Card, EmptyState, Icon, Pagination, Skeleton, useToast } from '@/components';
 import { AdminScreen } from '@/features/admin/AdminScreen';
 import { useTheme } from '@/theme';
 import { useAllPayments, useRefundPayment } from '@/hooks/usePayments';
 import { asArray } from '@/lib/collection';
 import { formatCurrency, formatLongDate } from '@/lib/format';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type Payment } from '@/types';
+
+const PAGE_SIZE = 10;
 
 const ticketNumberOf = (p: Payment): string | undefined =>
   typeof p.ticket === 'object' && p.ticket ? p.ticket.ticketNumber : undefined;
@@ -30,6 +32,13 @@ export default function AdminPaymentsScreen() {
   const { data, isLoading } = useAllPayments();
   const refund = useRefundPayment();
   const items = asArray<Payment>(data);
+
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+  const pageItems = useMemo(() => items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [items, page]);
 
   const confirmRefund = (p: Payment) => {
     const card = p.method === 'stripe';
@@ -63,7 +72,8 @@ export default function AdminPaymentsScreen() {
       ) : items.length === 0 ? (
         <EmptyState icon="cash" title="Sin pagos" message="Los cobros aparecerán aquí." />
       ) : (
-        items.map((p) => {
+        <>
+        {pageItems.map((p) => {
           const ticketNo = ticketNumberOf(p);
           const date = p.paidAt ?? p.createdAt;
           return (
@@ -112,7 +122,9 @@ export default function AdminPaymentsScreen() {
               ) : null}
             </Card>
           );
-        })
+        })}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} totalItems={items.length} pageSize={PAGE_SIZE} />
+        </>
       )}
     </AdminScreen>
   );

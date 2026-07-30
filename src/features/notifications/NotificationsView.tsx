@@ -1,11 +1,24 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Card, EmptyState, errorMessage, Icon, type IconName, Screen, SkeletonList, useToast } from '@/components';
+import {
+  AppText,
+  BackHeader,
+  Button,
+  Card,
+  EmptyState,
+  errorMessage,
+  Icon,
+  type IconName,
+  Screen,
+  SkeletonList,
+  useToast,
+} from '@/components';
 import { useTheme } from '@/theme';
 import { useCurrentUserId } from '@/hooks/useProfile';
 import {
   useDeleteNotification,
+  useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
 } from '@/hooks/useEngagement';
@@ -48,10 +61,17 @@ export function NotificationsView({ hrefBase, appointmentsHref }: Props) {
   const userId = useCurrentUserId();
   const { data, isLoading, isError, error, refetch } = useNotifications(userId);
   const markRead = useMarkNotificationRead(userId);
+  const markAllRead = useMarkAllNotificationsRead(userId);
   const remove = useDeleteNotification(userId);
 
   const items = asArray<AppNotification>(data);
   const isClient = hrefBase === '/(client)';
+  const unreadIds = items.filter((n) => !n.isRead).map((n) => n._id);
+
+  const onMarkAllRead = () => {
+    if (!unreadIds.length) return;
+    markAllRead.mutate(unreadIds, { onError: (e) => toast.showError(e) });
+  };
 
   const onOpen = (n: AppNotification) => {
     if (!n.isRead) markRead.mutate(n._id);
@@ -60,10 +80,16 @@ export function NotificationsView({ hrefBase, appointmentsHref }: Props) {
     const queueEntryId = str(n.data?.queueEntryId);
     const orderId = str(n.data?.orderId);
     const contactEmail = str(n.data?.email); // aviso_admin: nuevo mensaje de contacto
+    const ticketId = str(n.data?.ticketId); // aviso_admin: cobro pendiente (cita o fila)
     const isPoints = num(n.data?.pointsEarned) !== undefined;
 
     if (conversationId) {
       router.push(`${hrefBase}/chat/${conversationId}` as never);
+    } else if (ticketId && hrefBase === '/(admin)') {
+      // Cobro pendiente — antes que queueEntryId genérico: lleva directo al cobro.
+      const guestName = str(n.data?.guestName);
+      const qs = guestName ? `?ticketId=${ticketId}&guestName=${encodeURIComponent(guestName)}` : `?ticketId=${ticketId}`;
+      router.push(`/(admin)/charges${qs}` as never);
     } else if (queueEntryId) {
       // Turno en la fila (cliente), cliente nuevo en la fila (barbero), o corte
       // completado (admin) — misma fila virtual, tres destinatarios distintos.
@@ -84,23 +110,30 @@ export function NotificationsView({ hrefBase, appointmentsHref }: Props) {
     }
   };
 
+  // Encabezado propio, compacto y transparente (sin barra nativa): la pantalla ya
+  // no muestra el header del Stack (headerShown: false en cada layout de rol).
+  const header = <BackHeader title="Notificaciones" />;
+
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        {header}
         <SkeletonList count={4} />
       </Screen>
     );
   }
   if (isError) {
     return (
-      <Screen>
+      <Screen scroll>
+        {header}
         <EmptyState icon="warning" title="No pudimos cargar tus notificaciones" message={errorMessage(error)} actionLabel="Reintentar" actionIcon="refresh" onAction={() => refetch()} />
       </Screen>
     );
   }
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        {header}
         <EmptyState icon="bell" title="Sin notificaciones" message="Aquí verás reservas, cambios y novedades." />
       </Screen>
     );
@@ -108,6 +141,38 @@ export function NotificationsView({ hrefBase, appointmentsHref }: Props) {
 
   return (
     <Screen scroll>
+      {header}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
+          borderRadius: theme.radius.md,
+          backgroundColor: theme.colors.surfaceAlt,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+        }}
+      >
+        <AppText variant="caption" muted>
+          {unreadIds.length > 0
+            ? `${unreadIds.length} sin leer`
+            : 'Todo al día'}
+        </AppText>
+        <Button
+          title="Marcar todas leídas"
+          icon="doubleCheck"
+          variant="secondary"
+          size="sm"
+          fullWidth={false}
+          disabled={unreadIds.length === 0}
+          loading={markAllRead.isPending}
+          onPress={onMarkAllRead}
+        />
+      </View>
+
       {items.map((n) => {
         const d = (n.data ?? {}) as Record<string, unknown>;
         const pointsEarned = num(d.pointsEarned);
@@ -116,7 +181,10 @@ export function NotificationsView({ hrefBase, appointmentsHref }: Props) {
         const totalPoints = num(d.totalPoints);
         const level = str(d.level);
         const isPoints = pointsEarned !== undefined;
-        const icon: IconName = isPoints ? 'medal' : TYPE_ICON[n.type] ?? 'bell';
+        // aviso_admin cubre dos avisos distintos (cobro pendiente vs. mensaje de contacto);
+        // distinguimos el ícono por la forma del `data`, no solo por `type`.
+        const isPendingCharge = n.type === 'aviso_admin' && !!str(d.ticketId);
+        const icon: IconName = isPoints ? 'medal' : isPendingCharge ? 'cash' : TYPE_ICON[n.type] ?? 'bell';
         const ratio = cycleProgress !== undefined ? Math.max(0, Math.min(1, cycleProgress / rewardCycle)) : 0;
 
         return (

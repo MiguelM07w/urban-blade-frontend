@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { AppText, Badge, Card, EmptyState, errorMessage, Icon, Screen, SkeletonList } from '@/components';
+import { AppText, BackHeader, Badge, Card, EmptyState, errorMessage, Icon, Screen, SkeletonList } from '@/components';
 import { useTheme } from '@/theme';
 import { useCurrentUserId } from '@/hooks/useProfile';
 import { usePaymentHistory } from '@/hooks/usePayments';
@@ -30,14 +30,16 @@ export default function PaymentsScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Pagos" />
         <SkeletonList count={4} />
       </Screen>
     );
   }
   if (isError) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Pagos" />
         <EmptyState
           icon="warning"
           title="No pudimos cargar tus pagos"
@@ -51,7 +53,8 @@ export default function PaymentsScreen() {
   }
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Pagos" />
         <EmptyState
           icon="cash"
           title="Sin pagos"
@@ -63,6 +66,8 @@ export default function PaymentsScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Pagos" />
+
       {items.map((p) => {
         const ticketNo = ticketNumberOf(p);
         const date = p.paidAt ?? p.createdAt;

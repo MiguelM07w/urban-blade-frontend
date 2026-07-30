@@ -1,6 +1,6 @@
 import React from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { AppText, Button, Card, Icon, SectionHeader, Screen, SkeletonList } from '@/components';
+import { AppText, BackHeader, Button, Card, Icon, SectionHeader, Screen, SkeletonList } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useConfigMap } from '@/hooks/useConfig';
 import { DAY_LABELS } from '@/lib/days';
@@ -13,7 +13,8 @@ export default function LocationScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Ubicación" />
         <SkeletonList count={2} />
       </Screen>
     );
@@ -42,6 +43,8 @@ export default function LocationScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Ubicación" />
+
       <Card style={{ marginBottom: theme.spacing.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
           <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>

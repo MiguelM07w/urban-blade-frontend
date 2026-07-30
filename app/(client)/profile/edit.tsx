@@ -3,20 +3,12 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Avatar, Button, Input, Screen, useToast } from '@/components';
+import { AppText, Avatar, BackHeader, Button, Input, PhoneInput, Screen, useToast } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useCurrentUserId, useUpdateProfile, useUser } from '@/hooks/useProfile';
 import { pickFromLibrary } from '@/lib/imagePicker';
 import { uploadImage } from '@/lib/upload';
-import { profileSchema, type ProfileForm } from '@/lib/validation';
-import {
-  FACE_TYPE_LABELS,
-  FACE_TYPE_OPTIONS,
-  HAIR_TYPE_LABELS,
-  HAIR_TYPE_OPTIONS,
-  type FaceType,
-  type HairType,
-} from '@/types';
+import { localPhoneDigits, PHONE_DEFAULT_PREFIX, profileSchema, type ProfileForm } from '@/lib/validation';
 import { makeProfileStyles } from '@/styles/profile.styles';
 
 export default function EditProfileScreen() {
@@ -29,13 +21,11 @@ export default function EditProfileScreen() {
   const update = useUpdateProfile();
 
   const [avatar, setAvatar] = useState<string | undefined>(user?.avatar);
-  const [hairType, setHairType] = useState<HairType | undefined>(user?.hairType);
-  const [faceType, setFaceType] = useState<FaceType | undefined>(user?.faceType);
   const [uploading, setUploading] = useState(false);
 
   const { control, handleSubmit } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
-    values: { name: user?.name ?? '', phone: user?.phone ?? '' },
+    values: { name: user?.name ?? '', phone: localPhoneDigits(user?.phone) },
   });
 
   const onPickAvatar = async () => {
@@ -59,13 +49,12 @@ export default function EditProfileScreen() {
 
   const onSave = handleSubmit(async (values) => {
     try {
-      const phone = values.phone?.trim();
+      const digits = values.phone?.trim();
+      const phone = digits ? `${PHONE_DEFAULT_PREFIX}${digits}` : undefined;
       await update.mutateAsync({
         name: values.name.trim(),
         ...(phone ? { phone } : {}),
         ...(avatar ? { avatar } : {}),
-        ...(hairType ? { hairType } : {}),
-        ...(faceType ? { faceType } : {}),
       });
       toast.showSuccess('Perfil actualizado.');
       router.back();
@@ -76,6 +65,8 @@ export default function EditProfileScreen() {
 
   return (
     <Screen scroll keyboardAvoiding>
+      <BackHeader title="Editar perfil" />
+
       <View style={{ alignItems: 'center', marginBottom: theme.spacing.xl }}>
         <Pressable style={styles.avatarWrap} onPress={onPickAvatar} disabled={uploading}>
           <Avatar uri={avatar} name={user?.name} size={104} />
@@ -99,41 +90,25 @@ export default function EditProfileScreen() {
         control={control}
         name="phone"
         render={({ field: { onChange, onBlur, value }, fieldState }) => (
-          <Input label="Teléfono" value={value} onChangeText={onChange} onBlur={onBlur} keyboardType="phone-pad" error={fieldState.error?.message} />
+          <PhoneInput
+            label="Teléfono"
+            value={value ?? ''}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            error={fieldState.error?.message}
+          />
         )}
       />
 
-      <AppText variant="label" muted style={{ marginTop: theme.spacing.md, marginBottom: theme.spacing.sm }}>
-        Tipo de cabello
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {HAIR_TYPE_OPTIONS.map((h) => (
-          <Pressable
-            key={h}
-            style={[styles.optionPill, hairType === h && styles.optionPillActive]}
-            onPress={() => setHairType((cur) => (cur === h ? undefined : h))}
-          >
-            <AppText color={hairType === h ? theme.colors.primary : theme.colors.text}>{HAIR_TYPE_LABELS[h]}</AppText>
-          </Pressable>
-        ))}
-      </View>
-
-      <AppText variant="label" muted style={{ marginTop: theme.spacing.md, marginBottom: theme.spacing.sm }}>
-        Tipo de rostro
-      </AppText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {FACE_TYPE_OPTIONS.map((f) => (
-          <Pressable
-            key={f}
-            style={[styles.optionPill, faceType === f && styles.optionPillActive]}
-            onPress={() => setFaceType((cur) => (cur === f ? undefined : f))}
-          >
-            <AppText color={faceType === f ? theme.colors.primary : theme.colors.text}>{FACE_TYPE_LABELS[f]}</AppText>
-          </Pressable>
-        ))}
-      </View>
-
       <Button title="Guardar cambios" onPress={onSave} loading={update.isPending} style={{ marginTop: theme.spacing.xl }} />
+
+      <Button
+        title="Cambiar contraseña"
+        variant="ghost"
+        icon="lock"
+        onPress={() => router.push('/(client)/profile/change-password')}
+        style={{ marginTop: theme.spacing.md }}
+      />
       <View style={{ height: theme.spacing.xxl }} />
     </Screen>
   );

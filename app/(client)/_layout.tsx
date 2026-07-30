@@ -34,25 +34,26 @@ export default function ClientLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="service/[id]" options={{ title: 'Servicio' }} />
-        <Stack.Screen name="barber/[id]" options={{ title: 'Barbero' }} />
+        <Stack.Screen name="service/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="barber/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="chat/[conversationId]" options={{ title: 'Conversación' }} />
-        <Stack.Screen name="profile/edit" options={{ title: 'Editar perfil' }} />
-        <Stack.Screen name="profile/favorites" options={{ title: 'Favoritos' }} />
-        <Stack.Screen name="profile/history" options={{ title: 'Historial' }} />
-        <Stack.Screen name="profile/tickets" options={{ title: 'Recibos' }} />
-        <Stack.Screen name="profile/payments" options={{ title: 'Pagos' }} />
-        <Stack.Screen name="profile/notifications" options={{ title: 'Notificaciones' }} />
-        <Stack.Screen name="queue" options={{ title: 'Fila virtual' }} />
+        <Stack.Screen name="profile/edit" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/change-password" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/favorites" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/history" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/tickets" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/payments" options={{ headerShown: false }} />
+        <Stack.Screen name="profile/notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="queue" options={{ headerShown: false }} />
         <Stack.Screen name="gallery" options={{ title: 'Galería' }} />
-        <Stack.Screen name="store/index" options={{ title: 'Tienda' }} />
-        <Stack.Screen name="store/[id]" options={{ title: 'Producto' }} />
-        <Stack.Screen name="cart" options={{ title: 'Carrito' }} />
-        <Stack.Screen name="orders/index" options={{ title: 'Mis compras' }} />
+        <Stack.Screen name="store/index" options={{ headerShown: false }} />
+        <Stack.Screen name="store/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="cart" options={{ headerShown: false }} />
+        <Stack.Screen name="orders/index" options={{ headerShown: false }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Compra' }} />
-        <Stack.Screen name="loyalty" options={{ title: 'Fidelización' }} />
-        <Stack.Screen name="trust-score" options={{ title: 'Trust Score' }} />
-        <Stack.Screen name="location" options={{ title: 'Ubicación' }} />
+        <Stack.Screen name="loyalty" options={{ headerShown: false }} />
+        <Stack.Screen name="trust-score" options={{ headerShown: false }} />
+        <Stack.Screen name="location" options={{ headerShown: false }} />
       </Stack>
     </RoleSurface>
   );

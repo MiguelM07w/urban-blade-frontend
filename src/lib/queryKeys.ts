@@ -8,6 +8,7 @@ export const qk = {
     detail: (id: string) => ['users', id] as const,
     history: (id: string) => ['users', id, 'history'] as const,
     favorites: (id: string) => ['users', id, 'favorites'] as const,
+    admins: ['users', 'admins'] as const,
   },
   services: {
     all: ['services'] as const,
@@ -24,6 +25,7 @@ export const qk = {
     stats: (id: string) => ['barbers', id, 'stats'] as const,
     appointments: (id: string, period?: string) =>
       ['barbers', id, 'appointments', period ?? 'day'] as const,
+    dayAvailability: (id: string, date: string) => ['barbers', id, 'day-availability', date] as const,
   },
   appointments: {
     all: ['appointments'] as const,
@@ -39,6 +41,7 @@ export const qk = {
   tickets: {
     byClient: (clientId: string) => ['tickets', 'client', clientId] as const,
     receipt: (id: string) => ['tickets', id, 'receipt'] as const,
+    pending: ['tickets', 'pending'] as const,
   },
   trustScore: {
     detail: (userId: string) => ['trust-score', userId] as const,
@@ -104,5 +107,6 @@ export const qk = {
     users: (page: number, limit: number) => ['admin', 'users', page, limit] as const,
     appointments: (page: number, limit: number) =>
       ['admin', 'appointments', page, limit] as const,
+    auditLogs: (query: Record<string, unknown>) => ['admin', 'audit-logs', query] as const,
   },
 } as const;

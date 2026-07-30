@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Badge, EmptyState, Icon, IconButton, Skeleton } from '@/components';
+import { AppText, Badge, EmptyState, Icon, IconButton, Pagination, Skeleton } from '@/components';
 import { AdminScreen } from '@/features/admin/AdminScreen';
 import { useTheme } from '@/theme';
 import { useCoupons } from '@/hooks/useEngagement';
 import { COUPON_DISCOUNT_LABELS, type Coupon } from '@/types';
 import { formatCurrency, formatShortDate } from '@/lib/format';
+
+const PAGE_SIZE = 10;
 
 /** Valor del cupón como etiqueta corta: "−20%", "−$10" o "Gratis". */
 function couponValueLabel(c: Coupon): string {
@@ -19,6 +21,16 @@ export default function AdminCouponsList() {
   const theme = useTheme();
   const router = useRouter();
   const { data, isLoading } = useCoupons();
+
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil((data?.length ?? 0) / PAGE_SIZE));
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+  const pageItems = useMemo(
+    () => (data ?? []).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [data, page],
+  );
 
   const MetaChip = ({ icon, text }: { icon: 'calendar' | 'person' | 'refresh'; text: string }) => (
     <View
@@ -51,7 +63,8 @@ export default function AdminCouponsList() {
       ) : !data || data.length === 0 ? (
         <EmptyState icon="medal" title="Sin cupones" message="Crea códigos de descuento para tus clientes." actionLabel="Crear cupón" actionIcon="add" onAction={() => router.push('/(admin)/coupons/form' as never)} />
       ) : (
-        data.map((c) => {
+        <>
+        {pageItems.map((c) => {
           const inactive = c.isActive === false;
           return (
             <View
@@ -114,7 +127,9 @@ export default function AdminCouponsList() {
               </View>
             </View>
           );
-        })
+        })}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} totalItems={data.length} pageSize={PAGE_SIZE} />
+        </>
       )}
     </AdminScreen>
   );

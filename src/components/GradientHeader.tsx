@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, View, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
@@ -10,7 +10,20 @@ interface Props {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  /** Elemento a la izquierda cuando no hay `onBack` (p. ej. un logo). */
+  left?: React.ReactNode;
   right?: React.ReactNode;
+  /** Centra título/subtítulo en vez del alineado a la izquierda por defecto. */
+  centerTitle?: boolean;
+  /** Variante de AppText para el título — por defecto 'title' (grande). Baja a
+   * 'label'/'caption' para un encabezado compacto de una sola línea. */
+  titleVariant?: 'display' | 'title' | 'subtitle' | 'body' | 'caption' | 'label';
+  /** Estilo extra para el contenedor (flex:1) de título/subtítulo — p. ej. un
+   * `marginRight` para correr el centro visual del texto sin tocar `left`/`right`. */
+  titleBoxStyle?: ViewStyle;
+  /** Ajuste fino del tamaño del título (p. ej. un par de puntos menos), sin bajar
+   * de `titleVariant` — útil para encabezados "ligeramente" más compactos. */
+  titleStyle?: TextStyle;
   children?: React.ReactNode;
   /** Respeta el notch superior (para headers a sangre en la parte de arriba). */
   safeTop?: boolean;
@@ -21,7 +34,12 @@ export function GradientHeader({
   title,
   subtitle,
   onBack,
+  left,
   right,
+  centerTitle = false,
+  titleVariant = 'title',
+  titleBoxStyle,
+  titleStyle,
   children,
   safeTop = true,
 }: Props) {
@@ -215,12 +233,25 @@ export function GradientHeader({
               size={40}
               onPress={onBack}
             />
-          ) : null}
+          ) : (
+            left ?? null
+          )}
 
-          <View style={{ flex: 1 }}>
-            <AppText variant="title">{title}</AppText>
+          <View style={[{ flex: 1 }, titleBoxStyle]}>
+            <AppText
+              variant={titleVariant}
+              numberOfLines={1}
+              style={[centerTitle ? { textAlign: 'center' } : null, titleStyle]}
+            >
+              {title}
+            </AppText>
             {subtitle ? (
-              <AppText variant="caption" muted style={{ marginTop: 3 }}>
+              <AppText
+                variant="caption"
+                muted
+                numberOfLines={1}
+                style={[{ marginTop: 3 }, centerTitle ? { textAlign: 'center' } : null]}
+              >
                 {subtitle}
               </AppText>
             ) : null}

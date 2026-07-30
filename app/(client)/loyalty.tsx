@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
-import { AppText, Badge, Button, Card, EmptyState, errorMessage, Icon, Input, Screen, SkeletonList, useToast } from '@/components';
+import { AppText, BackHeader, Badge, Button, Card, EmptyState, errorMessage, Icon, Input, Screen, SkeletonList, useToast } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useCurrentUserId } from '@/hooks/useProfile';
 import {
@@ -48,14 +48,16 @@ export default function LoyaltyScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Fidelización" />
         <SkeletonList count={3} />
       </Screen>
     );
   }
   if (isError) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Fidelización" />
         <EmptyState icon="warning" title="No pudimos cargar tu fidelización" message={errorMessage(error)} actionLabel="Reintentar" actionIcon="refresh" onAction={() => refetch()} />
       </Screen>
     );
@@ -101,6 +103,8 @@ export default function LoyaltyScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Fidelización" />
+
       <View style={styles.hero}>
         <AppText variant="caption" muted>
           Tus puntos

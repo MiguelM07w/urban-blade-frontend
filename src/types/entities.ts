@@ -4,6 +4,8 @@
 
 import type {
   AppointmentStatus,
+  AuditAction,
+  AuditOutcome,
   AuthProvider,
   CancelledBy,
   CouponDiscountType,
@@ -26,6 +28,7 @@ import type {
   RecurringType,
   Role,
   ServiceCategory,
+  TrustScoreAction,
   WaitingListStatus,
 } from './enums';
 
@@ -64,6 +67,13 @@ export interface User {
   fcmToken?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Datos públicos de un admin (GET /users/admins) — para que el barbero le escriba primero. */
+export interface AdminSummary {
+  _id: string;
+  name: string;
+  avatar?: string;
 }
 
 // --- Service ---
@@ -119,6 +129,25 @@ export interface BarberStats {
   completadas: number;
   canceladas: number;
   noAsistio: number;
+}
+
+// --- Reloj del día (GET /barbers/:id/day-availability) ---
+
+export interface WorkingHoursRange {
+  start: string; // "HH:mm"
+  end: string;
+}
+
+export interface BusyBlock {
+  start: string;
+  end: string;
+  type: 'cita' | 'descanso';
+}
+
+/** Foto del día de un barbero: franjas de trabajo + bloques ocupados exactos (para dibujar). */
+export interface DayAvailability {
+  workingHours: WorkingHoursRange[]; // vacío = libra ese día
+  busy: BusyBlock[]; // ordenados por hora
 }
 
 // --- Appointment ---
@@ -198,9 +227,9 @@ export interface Coupon {
 
 export interface TrustScoreHistoryEntry {
   date: string;
-  change: number;
-  reason: string;
-  score?: number;
+  action: TrustScoreAction;
+  pointsChanged: number;
+  description: string;
 }
 
 export interface TrustScore {
@@ -410,11 +439,15 @@ export interface Promotion {
   updatedAt: string;
 }
 
-/** Cotización de precio de un servicio con la MEJOR promoción vigente (GET /appointments/quote). */
+/**
+ * Cotización de precio de un servicio con TODOS los beneficios del usuario del token
+ * ya aplicados (GET /appointments/quote): promoción vigente, cupón de Fidelización
+ * ya canjeado (o uno manual por ?coupon=) y servicio gratis por nivel/visitas.
+ */
 export interface AppointmentQuote {
   basePrice: number;
-  discount: number; // dinero descontado por la PROMOCIÓN (0 si no aplica ninguna)
-  finalPrice: number; // precio a cobrar, ya con promoción y cupón aplicados
+  discount: number; // dinero descontado TOTAL (promoción + cupón acumulados, o basePrice si es gratis)
+  finalPrice: number; // basePrice - discount; lo que se cobra. 0 si freeService aplica
   promotion: {
     id: string;
     title: string;
@@ -422,15 +455,20 @@ export interface AppointmentQuote {
     discountValue?: number;
     scope?: PromotionScope;
   } | null;
-  // Cupón aplicado (cuando se pasa `coupon` al quote). El backend valida y descuenta.
+  // Cupón aplicado — manual (?coupon=) o auto-detectado (el que el usuario canjeó en
+  // Fidelización y aún no ha usado). `autoApplied: true` = lo aplicó el backend solo.
   coupon?: {
     id: string;
     code: string;
     discountType: CouponDiscountType;
     discountValue: number;
     discount: number; // dinero descontado por el cupón
+    autoApplied: boolean;
   } | null;
-  couponError?: string | null; // motivo si el cupón no aplica (expirado, ya usado, etc.)
+  couponError?: string | null; // motivo si un cupón MANUAL enviado no aplica
+  // Servicio gratis de fidelización disponible para este usuario — gana sobre
+  // promoción y cupón (esos vienen `null` cuando este no es null). finalPrice = 0.
+  freeService?: { applied: true; reason: string } | null;
 }
 
 // --- Contacto (landing pública → bandeja admin) ---
@@ -551,4 +589,22 @@ export interface Conversation {
 export interface UploadResult {
   url: string;
   publicId: string;
+}
+
+// --- Auditoría (admin) ---
+
+export interface AuditLog {
+  _id: string;
+  action: AuditAction;
+  outcome: AuditOutcome;
+  actor: string | null;
+  actorEmail: string | null;
+  actorRole: string | null;
+  method: string;
+  path: string;
+  ip: string;
+  targetId: string | null;
+  statusCode: number;
+  detail: string;
+  createdAt: string;
 }

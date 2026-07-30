@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import {
   AppText,
+  BackHeader,
   Badge,
   Button,
   EmptyState,
@@ -32,6 +33,7 @@ export default function ProductDetailScreen() {
   if (isLoading) {
     return (
       <Screen scroll>
+        <BackHeader title="Producto" />
         <Skeleton height={300} radius={theme.radius.xl} />
         <Skeleton height={24} style={{ marginTop: theme.spacing.lg }} />
         <Skeleton height={16} width="60%" style={{ marginTop: theme.spacing.sm }} />
@@ -41,7 +43,8 @@ export default function ProductDetailScreen() {
 
   if (!product) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Producto" />
         <EmptyState icon="store" title="Producto no encontrado" message="Este producto ya no está disponible." />
       </Screen>
     );
@@ -51,6 +54,7 @@ export default function ProductDetailScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Producto" />
       <View
         style={styles.heroImage}
         onStartShouldSetResponder={() => !!product.image}

@@ -51,13 +51,14 @@ export const makeStoreStyles = (t: Theme) =>
       width: '48%',
       marginBottom: t.spacing.md,
       borderRadius: t.radius.lg,
-      backgroundColor: t.colors.surface,
       borderWidth: 1,
-      borderColor: t.colors.border,
+      // Tinte dorado en vez de un borde gris plano — combina con el degradado de
+      // fondo (theme.gradients.hero, puesto en el JSX) y la sombra tenue de abajo.
+      borderColor: t.isDark ? 'rgba(199,154,59,0.22)' : 'rgba(199,154,59,0.3)',
       overflow: 'hidden',
       ...Platform.select({
-        ios: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-        android: { elevation: 3 },
+        ios: { shadowColor: '#C79A3B', shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+        android: { elevation: 4 },
       }),
     },
     imageWrap: {
@@ -99,6 +100,13 @@ export const makeStoreStyles = (t: Theme) =>
     },
     cardBody: {
       padding: t.spacing.md,
+    },
+    cardBodySheen: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 28,
     },
     brandText: {
       textTransform: 'uppercase',

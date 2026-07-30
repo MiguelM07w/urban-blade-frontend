@@ -1,10 +1,11 @@
 import React from 'react';
 import { View } from 'react-native';
-import { AppText, Badge, Card, Icon, Screen, SkeletonList } from '@/components';
+import { AppText, BackHeader, Badge, Card, Icon, Screen, SkeletonList } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useCurrentUserId } from '@/hooks/useProfile';
 import { useTrustScore, useTrustScoreHistory } from '@/hooks/useEngagement';
 import { formatShortDate } from '@/lib/format';
+import { TRUST_SCORE_ACTION_LABELS } from '@/types';
 import { makeEngagementStyles } from '@/styles/engagement.styles';
 
 const TIPS = [
@@ -23,7 +24,8 @@ export default function TrustScoreScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Trust Score" />
         <SkeletonList count={3} />
       </Screen>
     );
@@ -35,6 +37,8 @@ export default function TrustScoreScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Trust Score" />
+
       <View style={styles.hero}>
         <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: theme.spacing.sm, borderWidth: 1, borderColor: theme.colors.primary }}>
           <Icon name="shield" size={28} color={theme.colors.primary} />
@@ -76,14 +80,14 @@ export default function TrustScoreScreen() {
           {history.data!.map((h, i) => (
             <View key={i} style={styles.historyRow}>
               <View style={{ flex: 1, paddingRight: theme.spacing.md }}>
-                <AppText variant="body">{h.reason}</AppText>
+                <AppText variant="body">{TRUST_SCORE_ACTION_LABELS[h.action] ?? h.action}</AppText>
                 <AppText variant="caption" muted>
                   {formatShortDate(h.date)}
                 </AppText>
               </View>
-              <AppText weight="bold" color={h.change >= 0 ? theme.colors.success : theme.colors.danger}>
-                {h.change >= 0 ? '+' : ''}
-                {h.change}
+              <AppText weight="bold" color={h.pointsChanged >= 0 ? theme.colors.success : theme.colors.danger}>
+                {h.pointsChanged >= 0 ? '+' : ''}
+                {h.pointsChanged}
               </AppText>
             </View>
           ))}

@@ -13,6 +13,7 @@ import {
   Icon,
   IconButton,
   Input,
+  Pagination,
   Skeleton,
   useToast,
 } from '@/components';
@@ -30,7 +31,7 @@ import { makeAppointmentsStyles } from '@/styles/appointments.styles';
 
 const ROLE_LABELS: Record<Role, string> = { client: 'Cliente', barber: 'Barbero', admin: 'Admin' };
 const ROLES: Role[] = ['client', 'barber', 'admin'];
-const LIMIT = 20;
+const LIMIT = 10;
 
 export default function AdminUsersList() {
   const theme = useTheme();
@@ -75,14 +76,7 @@ export default function AdminUsersList() {
             </Card>
           ))}
 
-          {/* Paginación */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.spacing.md }}>
-            <Button title="Anterior" icon="chevronBack" size="sm" variant="secondary" fullWidth={false} disabled={page <= 1} onPress={() => setPage((p) => Math.max(1, p - 1))} />
-            <AppText variant="caption" muted>
-              Página {page} de {totalPages}
-            </AppText>
-            <Button title="Siguiente" iconRight="chevronRight" size="sm" variant="secondary" fullWidth={false} disabled={page >= totalPages} onPress={() => setPage((p) => p + 1)} />
-          </View>
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} totalItems={data.total} pageSize={LIMIT} />
         </>
       )}
 

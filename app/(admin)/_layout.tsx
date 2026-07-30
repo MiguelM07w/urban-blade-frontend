@@ -38,17 +38,6 @@ export default function AdminLayout() {
           headerShadowVisible: false,
         }}
       />
-      <Stack.Screen
-        name="notifications"
-        options={{
-          headerShown: true,
-          title: 'Notificaciones',
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerTitleStyle: { color: theme.colors.text, fontFamily: theme.fonts.heading },
-          headerTintColor: theme.colors.primary,
-          headerShadowVisible: false,
-        }}
-      />
     </Stack>
   );
 }

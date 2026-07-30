@@ -6,20 +6,6 @@ export const makeHomeStyles = (t: Theme) =>
     content: {
       padding: t.spacing.lg,
     },
-    quickRow: {
-      flexDirection: 'row',
-      gap: t.spacing.sm,
-    },
-    quickAction: {
-      flex: 1,
-      alignItems: 'center',
-      paddingVertical: t.spacing.lg,
-      borderRadius: t.radius.lg,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      gap: t.spacing.sm,
-    },
     quickIconWrap: {
       width: 44,
       height: 44,

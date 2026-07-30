@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Button, Icon, Input, Screen, useToast } from '@/components';
+import { AppText, AuthHeader, Button, Icon, Input, Screen, useToast } from '@/components';
 import { GoogleButton } from '@/features/auth/GoogleButton';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useLogin } from '@/hooks/useAuth';
@@ -40,20 +40,18 @@ export default function LoginScreen() {
         </AppText>
       </Pressable>
 
-      <View style={styles.header}>
-        {/* Monograma UB — si prefieres, cambia el AppText por
-            <Image source={require('@/assets/logo-ub.png')} style={{ width: 40, height: 40 }} /> */}
-        <View style={styles.brandMark}>
+      {/* Monograma UB — si prefieres, cambia el Text por
+          <Image source={require('@/assets/logo-ub.png')} style={{ width: 40, height: 40 }} /> */}
+      <AuthHeader
+        icon={
           <Text style={styles.brandMonogram} allowFontScaling={false}>
             UB
           </Text>
-        </View>
-        <AppText variant="title">Bienvenido de vuelta</AppText>
-        <View style={styles.titleAccent} />
-        <AppText variant="body" muted style={styles.subtitle}>
-          Inicia sesión para reservar tu próximo corte.
-        </AppText>
-      </View>
+        }
+        kicker="Acceso"
+        title="Bienvenido de vuelta"
+        subtitle="Inicia sesión para reservar tu próximo corte."
+      />
 
       <View style={styles.form}>
         <Controller

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   AppText,
+  BackHeader,
   Button,
   Card,
   Icon,
@@ -90,6 +91,7 @@ export default function QueueScreen() {
   if (myQueue.isLoading) {
     return (
       <Screen scroll>
+        <BackHeader title="Fila virtual" />
         <Skeleton height={220} radius={theme.radius.xl} />
       </Screen>
     );
@@ -101,6 +103,7 @@ export default function QueueScreen() {
     const called = entry.status === 'llamado';
     return (
       <Screen scroll>
+        <BackHeader title="Fila virtual" />
         <View style={styles.statusCard}>
           <LinearGradient
             colors={theme.gradients.hero}
@@ -186,12 +189,12 @@ export default function QueueScreen() {
   // ── Estado: no estás en la fila → unirse ──
   return (
     <Screen scroll>
+      <BackHeader title="Fila virtual" />
       <View style={styles.introRow}>
         <View style={styles.introIcon}>
           <Icon name="pending" size={26} color={theme.colors.primary} />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText variant="title">Fila virtual</AppText>
           <AppText variant="caption" muted>
             ¿Llegaste sin cita? Toma tu turno aquí.
           </AppText>

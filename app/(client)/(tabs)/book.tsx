@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText, Button, Icon, ImageZoomModal, Screen, Skeleton, useToast } from '@/components';
 import { useTheme } from '@/theme';
-import { useBarbers, useServices } from '@/hooks/useCatalog';
+import { useBarbers, useDayAvailability, useServices } from '@/hooks/useCatalog';
 import {
   useAvailableSlots,
   useCreateAppointment,
@@ -22,6 +22,7 @@ import { TimeSlotBoard } from '@/features/booking/TimeSlotBoard';
 import { SummaryTicket } from '@/features/booking/SummaryTicket';
 import { TextField } from '@/features/booking/TextField';
 import { TrustWarningCard } from '@/features/booking/TrustWarningCard';
+import { AnalogDayClock } from '@/features/schedule/AnalogDayClock';
 
 // "Julio 2026" — encabezado de mes sobre la tira de fechas.
 function monthYearLabel(d: Date): string {
@@ -73,6 +74,8 @@ export default function BookScreen() {
   // Pásale el servicio: cada slot reserva el bloque completo de service.duration y
   // respeta el horario/descanso del barbero. Si cambia el servicio, se vuelve a pedir.
   const slots = useAvailableSlots(barberId, date, serviceId);
+  // "Reloj" del día: mismo criterio de ocupado que available-slots, solo para dibujar.
+  const dayAvailability = useDayAvailability(barberId, date);
   // Cotización con la mejor promoción vigente + el cupón aplicado (si hay).
   const quote = useServiceQuote(serviceId, appliedCoupon);
   const waitTime = useWaitTime();
@@ -92,8 +95,12 @@ export default function BookScreen() {
   const selectedBarber = barbers.data?.find((b) => b._id === barberId);
   const canBook = trust.data?.canBook !== false;
 
-  // Precio con promoción vigente y/o cupón aplicado.
+  // Precio con TODOS los beneficios que el backend detecta solo para este usuario:
+  // servicio gratis de fidelización (gana sobre todo) > cupón canjeado (auto) o
+  // manual > promoción vigente (ej. "primera cita"). Se acumulan promo+cupón.
   const q = quote.data;
+  const hasFreeService = !!q?.freeService;
+  const hasAutoCoupon = !!q?.coupon?.autoApplied;
   const anyDiscount = !!q && q.finalPrice < q.basePrice - 0.001;
   const hasPromo = !!q && !!q.promotion && q.discount > 0;
   const totalSavings = q ? Math.max(0, q.basePrice - q.finalPrice) : 0;
@@ -190,7 +197,7 @@ export default function BookScreen() {
                 />
               ))
             )}
-            {serviceId && hasPromo ? (
+            {serviceId && (hasFreeService || hasAutoCoupon || hasPromo) ? (
               <View
                 style={{
                   flexDirection: 'row',
@@ -206,7 +213,11 @@ export default function BookScreen() {
               >
                 <Icon name="gift" size={14} color={theme.colors.primary} />
                 <AppText variant="caption" color={theme.colors.primary} weight="semibold">
-                  Promo aplicable: {promoLabel}
+                  {hasFreeService
+                    ? 'Este servicio te sale gratis por fidelización'
+                    : hasAutoCoupon
+                      ? `Cupón ${q!.coupon!.code} (canjeado) se aplicará solo`
+                      : `Promo aplicable: ${promoLabel}`}
                 </AppText>
               </View>
             ) : null}
@@ -288,6 +299,10 @@ export default function BookScreen() {
 
             {date ? (
               <>
+                <View style={{ marginBottom: theme.spacing.lg }}>
+                  <AnalogDayClock availability={dayAvailability.data} loading={dayAvailability.isLoading} date={date} />
+                </View>
+
                 <AppText variant="label" muted style={{ marginBottom: theme.spacing.sm }}>
                   Elige una hora
                 </AppText>
@@ -326,9 +341,32 @@ export default function BookScreen() {
           <View>
             <SummaryTicket service={selectedService} barber={selectedBarber} date={date} time={startTime} quote={q} />
 
-            {/* Cupón (opcional): se aplica automáticamente al precio */}
+            {/* Beneficios: servicio gratis > cupón (canjeado o manual) > input para canjear uno nuevo */}
             <View style={{ marginTop: theme.spacing.lg }}>
-              {q?.coupon ? (
+              {hasFreeService ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    backgroundColor: theme.colors.primarySoft,
+                    borderRadius: theme.radius.sm,
+                    padding: theme.spacing.md,
+                  }}
+                >
+                  <Icon name="gift" size={16} color={theme.colors.primary} />
+                  <AppText variant="caption" color={theme.colors.primary} weight="semibold" style={{ flex: 1 }}>
+                    Servicio gratis por fidelización — no se cobra este corte.
+                  </AppText>
+                </View>
+              ) : hasAutoCoupon ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Icon name="cash" size={14} color={theme.colors.success} />
+                  <AppText variant="caption" color={theme.colors.success} style={{ flex: 1 }}>
+                    Cupón {q!.coupon!.code} (canjeado en Fidelización) aplicado · −{formatCurrency(q!.coupon!.discount)}
+                  </AppText>
+                </View>
+              ) : q?.coupon ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Icon name="cash" size={14} color={theme.colors.success} />
                   <AppText variant="caption" color={theme.colors.success} style={{ flex: 1 }}>

@@ -1,37 +1,43 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useMutation } from '@tanstack/react-query';
 import { AppText, GoogleIcon, useToast } from '@/components';
 import { useTheme } from '@/theme';
 import { authApi } from '@/api/endpoints';
 import { useAuthStore } from '@/stores/auth.store';
-import {
-  GOOGLE_ANDROID_CLIENT_ID,
-  GOOGLE_ENABLED,
-  GOOGLE_IOS_CLIENT_ID,
-  GOOGLE_WEB_CLIENT_ID,
-} from '@/lib/env';
+import { GOOGLE_ENABLED, GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@/lib/env';
 
-// Necesario para cerrar la pestaña del navegador al volver del login de Google.
-WebBrowser.maybeCompleteAuthSession();
+// @react-native-google-signin/google-signin es un módulo nativo: su código de nivel
+// superior pide el TurboModule apenas se importa (no cuando se llama), así que un
+// `import` normal ya tronaba en Expo Go con "TurboModuleRegistry.getEnforcing...
+// could not be found" aunque nunca se usara el botón. Por eso aquí se pide con
+// `require()` adentro de funciones, y solo cuando NO estamos en Expo Go — así el
+// archivo se puede importar sin problema mientras se siga probando ahí.
+const IS_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 /**
- * Botón "Continuar con Google". Obtiene un `idToken` con expo-auth-session y lo
- * canjea en el backend (POST /auth/google). Requiere configurar los Client ID de
- * Google (ver src/lib/env.ts). Si no están, avisa qué falta.
+ * Botón "Continuar con Google". Pensado para @react-native-google-signin/google-signin
+ * (no expo-auth-session/providers/google, deprecado), que canjea un `idToken` nativo
+ * en el backend (POST /auth/google). Requiere un development build — no funciona en
+ * Expo Go — y los Client ID de Google configurados (ver src/lib/env.ts).
  */
 export function GoogleButton() {
   const theme = useTheme();
   const toast = useToast();
   const setSession = useAuthStore((s) => s.setSession);
+  const [configured, setConfigured] = useState(false);
 
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    clientId: GOOGLE_WEB_CLIENT_ID || undefined,
-    iosClientId: GOOGLE_IOS_CLIENT_ID || undefined,
-    androidClientId: GOOGLE_ANDROID_CLIENT_ID || undefined,
-  });
+  useEffect(() => {
+    if (IS_EXPO_GO || !GOOGLE_ENABLED) return;
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { GoogleSignin } = require('@react-native-google-signin/google-signin');
+    GoogleSignin.configure({
+      webClientId: GOOGLE_WEB_CLIENT_ID,
+      iosClientId: GOOGLE_IOS_CLIENT_ID || undefined,
+    });
+    setConfigured(true);
+  }, []);
 
   const login = useMutation({
     mutationFn: (idToken: string) => authApi.google({ idToken }),
@@ -39,39 +45,33 @@ export function GoogleButton() {
     onError: (e) => toast.showError(e),
   });
 
-  useEffect(() => {
-    if (!response) return;
-    if (response.type === 'success') {
-      const idToken = response.params?.id_token as string | undefined;
-      if (idToken) login.mutate(idToken);
-      else toast.show({ message: 'Google no devolvió el token. Revisa el Client ID (Web).' });
-    } else if (response.type === 'error') {
-      toast.show({ message: 'No se pudo iniciar sesión con Google.' });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [response]);
-
   const onPress = async () => {
-    if (!GOOGLE_ENABLED) {
+    if (IS_EXPO_GO) {
+      toast.show({ message: 'Google necesita un development build — no está disponible en Expo Go.' });
+      return;
+    }
+    if (!GOOGLE_ENABLED || !configured) {
       toast.show({ message: 'Falta configurar EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID para activar Google.' });
       return;
     }
-    // En nativo, expo-auth-session exige el client ID de la plataforma. Si falta,
-    // `request` es null → evitamos el crash y explicamos qué hace falta.
-    if (!request) {
-      const needed =
-        Platform.OS === 'android'
-          ? 'EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID'
-          : Platform.OS === 'ios'
-            ? 'EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID'
-            : 'el client ID de tu plataforma';
-      toast.show({ message: `Google en ${Platform.OS} necesita ${needed} y un development build (no Expo Go).` });
-      return;
-    }
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { GoogleSignin, isErrorWithCode, statusCodes } = require('@react-native-google-signin/google-signin');
     try {
-      await promptAsync();
-    } catch {
-      toast.show({ message: 'No se pudo abrir el inicio de sesión de Google.' });
+      await GoogleSignin.hasPlayServices();
+      const response = await GoogleSignin.signIn();
+      const idToken = response.data?.idToken;
+      if (idToken) login.mutate(idToken);
+      else toast.show({ message: 'Google no devolvió el token. Revisa el Client ID (Web).' });
+    } catch (error: unknown) {
+      if (isErrorWithCode(error)) {
+        const code = (error as { code?: string }).code;
+        if (code === statusCodes.SIGN_IN_CANCELLED || code === statusCodes.IN_PROGRESS) return;
+        if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+          toast.show({ message: 'Este dispositivo no tiene Google Play Services disponible.' });
+          return;
+        }
+      }
+      toast.show({ message: 'No se pudo iniciar sesión con Google.' });
     }
   };
 

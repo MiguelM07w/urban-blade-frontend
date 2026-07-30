@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import {
   AppText,
+  BackHeader,
   Badge,
   Button,
   Card,
@@ -16,7 +17,6 @@ import { useTheme, useThemedStyles } from '@/theme';
 import { useCurrentUserId } from '@/hooks/useProfile';
 import { useReceipt, useTickets } from '@/hooks/useEngagement';
 import { usePaymentHistory } from '@/hooks/usePayments';
-import { PayTicketButton } from '@/features/payments/PayTicketButton';
 import { asArray } from '@/lib/collection';
 import { formatCurrency, formatLongDate } from '@/lib/format';
 import {
@@ -319,21 +319,24 @@ export default function TicketsScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Recibos" />
         <SkeletonList count={4} />
       </Screen>
     );
   }
   if (isError) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Recibos" />
         <EmptyState icon="warning" title="No pudimos cargar tus recibos" message={errorMessage(error)} actionLabel="Reintentar" actionIcon="refresh" onAction={() => refetch()} />
       </Screen>
     );
   }
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Recibos" />
         <EmptyState icon="receipt" title="Sin recibos" message="Tu recibo aparecerá aquí cuando el barbero complete tu servicio." />
       </Screen>
     );
@@ -341,6 +344,8 @@ export default function TicketsScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Recibos" />
+
       {items.map((t) => (
         <Card key={t._id} style={{ marginBottom: theme.spacing.md }} onPress={() => setSelectedId(t._id)}>
           <ReceiptView t={t} payment={resolvePayment(payments, t)} />
@@ -379,7 +384,25 @@ function ReceiptModal({ ticketId, onClose }: { ticketId: string | null; onClose:
           ) : data ? (
             <>
               <ReceiptView t={data} payment={payment} />
-              <PayTicketButton ticket={data} payment={payment} onPaid={onClose} />
+              {data.paymentStatus === 'pendiente' ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing.sm,
+                    backgroundColor: theme.colors.surfaceAlt,
+                    borderRadius: theme.radius.md,
+                    padding: theme.spacing.md,
+                    marginTop: theme.spacing.lg,
+                  }}
+                >
+                  <Icon name="cash" size={18} color={theme.colors.primary} />
+                  <AppText variant="caption" muted style={{ flex: 1 }}>
+                    Este ticket está pendiente de pago. Págalo en la barbería con el
+                    admin/recepción (efectivo o tarjeta).
+                  </AppText>
+                </View>
+              ) : null}
             </>
           ) : null}
           <Button title="Cerrar" variant="ghost" onPress={onClose} style={{ marginTop: theme.spacing.sm }} />

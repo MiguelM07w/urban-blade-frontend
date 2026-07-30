@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '@/api/endpoints';
 import { qk } from '@/lib/queryKeys';
 import type {
   AdminCreateUserDto,
+  AuditLogQuery,
   BarberOfTheDayDto,
   BroadcastDto,
   CreateCouponDto,
@@ -179,4 +180,13 @@ export function useUpdateConfig() {
 // --- Notificaciones ---
 export function useBroadcast() {
   return useMutation({ mutationFn: (body: BroadcastDto) => adminApi.broadcast(body) });
+}
+
+// --- Auditoría ---
+export function useAuditLogs(query: AuditLogQuery) {
+  return useQuery({
+    queryKey: qk.admin.auditLogs(query as Record<string, unknown>),
+    queryFn: () => adminApi.auditLogs(query),
+    placeholderData: keepPreviousData, // evita parpadeo al cambiar de página/filtro
+  });
 }

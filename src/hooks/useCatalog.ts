@@ -62,6 +62,15 @@ export function useBarberStats(id?: string) {
   });
 }
 
+/** "Reloj" del día: para dibujar libre/ocupado/descanso con precisión. */
+export function useDayAvailability(barberId?: string, date?: string) {
+  return useQuery({
+    queryKey: qk.barbers.dayAvailability(barberId ?? '', date ?? ''),
+    queryFn: () => barbersApi.dayAvailability(barberId as string, date as string),
+    enabled: !!barberId && !!date,
+  });
+}
+
 export function useBarberReviews(id?: string) {
   return useQuery({
     queryKey: qk.reviews.byBarber(id ?? ''),

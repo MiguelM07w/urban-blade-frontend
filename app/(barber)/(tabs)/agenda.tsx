@@ -28,7 +28,6 @@ import {
 } from '@/hooks/useBarberDashboard';
 import { APPOINTMENT_STATUS_LABELS, type Appointment, type AppointmentStatus } from '@/types';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
-import { CobrarEfectivoModal } from '@/features/payments/CobrarEfectivoModal';
 import { WalkInModal } from '@/features/walkin/WalkInModal';
 import { asArray } from '@/lib/collection';
 import { formatLongDate } from '@/lib/format';
@@ -77,7 +76,6 @@ export default function BarberAgendaScreen() {
   // Por defecto "Mes": muestra todas las citas del mes (incluidas las próximas por
   // confirmar). "Día" solo trae las de hoy y ocultaba las citas futuras.
   const [period, setPeriod] = useState<BarberPeriod>('month');
-  const [chargeAppt, setChargeAppt] = useState<Appointment | null>(null);
   const [walkInOpen, setWalkInOpen] = useState(false);
   const router = useRouter();
 
@@ -88,7 +86,7 @@ export default function BarberAgendaScreen() {
 
   const SUCCESS_MSG: Record<NewStatus, string> = {
     confirmada: 'Cita confirmada.',
-    completada: 'Servicio completado. Se notificó al cliente con su recibo.',
+    completada: 'Servicio completado. Ticket pendiente de cobro por el admin.',
     cancelada: 'Cita cancelada.',
     no_asistio: 'Marcada como “no asistió”.',
   };
@@ -224,30 +222,20 @@ export default function BarberAgendaScreen() {
                 ) : null}
 
                 {a.status === 'completada' ? (
-                  // Rótulo neutro: la cita puede ya estar pagada (p. ej. registrada como
-                  // walk-in con tarjeta) o el método real puede ser tarjeta, no efectivo.
-                  // El modal que abre ya distingue "ya pagado" y ofrece ambos métodos.
-                  <Button
-                    title="Cobro del servicio"
-                    icon="cash"
-                    variant="secondary"
-                    size="sm"
-                    fullWidth={false}
-                    style={{ marginTop: theme.spacing.md, alignSelf: 'flex-start' }}
-                    onPress={() => setChargeAppt(a)}
-                  />
+                  // El barbero ya no cobra: el cobro (efectivo/tarjeta) está centralizado
+                  // en el admin/recepción. Solo un aviso de que el ticket quedó pendiente.
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: theme.spacing.md }}>
+                    <Icon name="pending" size={14} color={theme.colors.textMuted} />
+                    <AppText variant="caption" muted>
+                      Ticket pendiente de cobro por el admin
+                    </AppText>
+                  </View>
                 ) : null}
               </Card>
             );
           })
         )}
       </View>
-
-      <CobrarEfectivoModal
-        appointment={chargeAppt}
-        onClose={() => setChargeAppt(null)}
-        onPaid={() => appts.refetch()}
-      />
 
       <WalkInModal visible={walkInOpen} onClose={() => setWalkInOpen(false)} onDone={() => appts.refetch()} />
     </Screen>

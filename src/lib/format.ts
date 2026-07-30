@@ -50,6 +50,23 @@ export function toApiDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** "HH:mm" -> minutos desde medianoche. */
+export function minutesOfDay(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** ¿La fecha "YYYY-MM-DD" es hoy, en hora local del dispositivo? */
+export function isToday(date: string): boolean {
+  return date === toApiDate(new Date());
+}
+
+/** Minutos transcurridos hoy (hora local) — para saber qué horas ya pasaron. */
+export function nowMinutesLocal(): number {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
 export function formatCurrency(value: number): string {
   return `$${value.toFixed(2)}`;
 }

@@ -3,53 +3,79 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Button, Icon, Input, Screen, useToast } from '@/components';
+import { AppText, AuthHeader, Button, Icon, Input, Screen, useToast } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useResetPassword } from '@/hooks/useAuth';
 import { resetSchema, type ResetForm } from '@/lib/validation';
 import { makeAuthStyles } from '@/styles/auth.styles';
+import { ApiError } from '@/types';
 
+/**
+ * Paso 3 (último) del flujo de recuperación: solo pide la nueva contraseña — el
+ * email/código ya se verificaron en el paso 2 y llegan como parámetros (no se
+ * vuelven a mostrar). `token` es solo para el flujo antiguo por deep link.
+ */
 export default function ResetPasswordScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(makeAuthStyles);
   const toast = useToast();
   const router = useRouter();
   const reset = useResetPassword();
-  // El token puede llegar por deep link del correo (?token=...).
-  const params = useLocalSearchParams<{ token?: string }>();
+  const params = useLocalSearchParams<{ token?: string; email?: string; code?: string }>();
   const fromLink = !!params.token;
 
   const { control, handleSubmit, setValue } = useForm<ResetForm>({
     resolver: zodResolver(resetSchema),
-    defaultValues: { token: params.token ?? '', newPassword: '' },
+    defaultValues: {
+      token: params.token ?? '',
+      email: params.email ?? '',
+      code: params.code ?? '',
+      newPassword: '',
+      confirmPassword: '',
+    },
   });
 
   useEffect(() => {
     if (params.token) setValue('token', params.token);
-  }, [params.token, setValue]);
+    if (params.email) setValue('email', params.email);
+    if (params.code) setValue('code', params.code);
+  }, [params.token, params.email, params.code, setValue]);
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await reset.mutateAsync({ token: values.token.trim(), newPassword: values.newPassword });
+      if (fromLink) {
+        await reset.mutateAsync({ token: (values.token ?? '').trim(), newPassword: values.newPassword });
+      } else {
+        await reset.mutateAsync({
+          email: (values.email ?? '').trim(),
+          code: (values.code ?? '').trim(),
+          newPassword: values.newPassword,
+        });
+      }
       toast.showSuccess('Contraseña actualizada. Inicia sesión.');
       router.replace('/(auth)/login');
     } catch (e) {
+      // El código expira a los 30 min — pudo vencer entre el paso 2 y este.
+      // Se manda de vuelta a pedir uno nuevo, en vez de dejarlo atorado aquí.
+      if (!fromLink && e instanceof ApiError && e.statusCode === 401) {
+        toast.show({ message: 'El código expiró o ya no es válido. Solicita uno nuevo.' });
+        router.replace(
+          `/(auth)/verify-reset-code${params.email ? `?email=${encodeURIComponent(params.email)}` : ''}` as never,
+        );
+        return;
+      }
       toast.showError(e);
     }
   });
 
   return (
     <Screen scroll keyboardAvoiding gradient>
-      <View style={styles.header}>
-        <View style={styles.brandMark}>
-          <Icon name="lock" size={28} color={theme.colors.primary} />
-        </View>
-        <AppText variant="title">Nueva contraseña</AppText>
-        <View style={styles.titleAccent} />
-        <AppText variant="body" muted style={styles.subtitle}>
-          Ingresa el código que recibiste por correo y define tu nueva contraseña.
-        </AppText>
-      </View>
+      <AuthHeader
+        icon={<Icon name="lock" size={28} color={theme.colors.primary} />}
+        kicker="Seguridad"
+        title="Nueva contraseña"
+        subtitle="Define tu nueva contraseña para terminar de recuperar tu cuenta."
+      />
 
       <View style={styles.form}>
         {fromLink ? (
@@ -74,28 +100,28 @@ export default function ResetPasswordScreen() {
 
         <Controller
           control={control}
-          name="token"
-          render={({ field: { onChange, onBlur, value }, fieldState }) => (
-            <Input
-              label="Código"
-              leftIcon="shield"
-              placeholder="Código de tu correo"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              autoCapitalize="none"
-              error={fieldState.error?.message}
-            />
-          )}
-        />
-        <Controller
-          control={control}
           name="newPassword"
           render={({ field: { onChange, onBlur, value }, fieldState }) => (
             <Input
               label="Nueva contraseña"
               leftIcon="lock"
               placeholder="Mínimo 6 caracteres"
+              secure
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="confirmPassword"
+          render={({ field: { onChange, onBlur, value }, fieldState }) => (
+            <Input
+              label="Confirmar contraseña"
+              leftIcon="lock"
+              placeholder="Repite tu nueva contraseña"
               secure
               value={value}
               onChangeText={onChange}

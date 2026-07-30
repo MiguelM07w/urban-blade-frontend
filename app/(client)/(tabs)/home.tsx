@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import {
@@ -8,7 +8,6 @@ import {
   Card,
   GradientHeader,
   Icon,
-  type IconName,
   Screen,
   SectionHeader,
   Skeleton,
@@ -23,12 +22,10 @@ import { FeaturedCut } from '@/features/home/FeaturedCut';
 import { formatCurrency } from '@/lib/format';
 import { makeHomeStyles } from '@/styles/home.styles';
 
-const QUICK: Array<{ icon: IconName; label: string; href: string }> = [
-  { icon: 'calendar', label: 'Reservar', href: '/(client)/(tabs)/book' },
-  { icon: 'sparkles', label: 'Estilo IA', href: '/(client)/(tabs)/ai' },
-  { icon: 'images', label: 'Galería', href: '/(client)/gallery' },
-  { icon: 'location', label: 'Ubicación', href: '/(client)/location' },
-];
+// Mismo tamaño "de afuera" que el medallón del avatar (40 + anillo dorado ~8%): así
+// el logo de la izquierda y la foto de perfil de la derecha quedan a juego.
+const AVATAR_SIZE = 40;
+const MEDALLION_SIZE = Math.round(AVATAR_SIZE + 2 * Math.max(3, AVATAR_SIZE * 0.08));
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -52,28 +49,35 @@ export default function HomeScreen() {
       <GradientHeader
         title={`Hola, ${firstName} 👋`}
         subtitle="Bienvenido a Urban Blade"
-        right={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            <NotificationBell onPress={() => router.push('/(client)/profile/notifications')} />
-            <Avatar uri={user?.avatar} name={user?.name} size={46} ring />
+        titleStyle={{ fontSize: 24 }}
+        // Sin centrar: el logo va pegado a la izquierda y el saludo empieza justo
+        // después, con todo el ancho disponible hasta el bloque derecho — así se
+        // aprecian bien los títulos en vez de apretarse dentro de una caja centrada.
+        left={
+          <View
+            style={{
+              width: MEDALLION_SIZE,
+              height: MEDALLION_SIZE,
+              borderRadius: MEDALLION_SIZE / 2,
+              overflow: 'hidden',
+              borderWidth: 1.5,
+              borderColor: theme.colors.primarySoft,
+            }}
+          >
+            <Image
+              source={require('../../../assets/icono_urban_blade.png')}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+            />
           </View>
         }
-      >
-        <View style={styles.quickRow}>
-          {QUICK.map((q) => (
-            <Pressable
-              key={q.label}
-              style={styles.quickAction}
-              onPress={() => router.push(q.href as never)}
-            >
-              <View style={styles.quickIconWrap}>
-                <Icon name={q.icon} size={22} color={theme.colors.primary} />
-              </View>
-              <AppText variant="label">{q.label}</AppText>
-            </Pressable>
-          ))}
-        </View>
-      </GradientHeader>
+        right={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            <NotificationBell size={AVATAR_SIZE} onPress={() => router.push('/(client)/profile/notifications')} />
+            <Avatar uri={user?.avatar} name={user?.name} size={AVATAR_SIZE} ring />
+          </View>
+        }
+      />
 
       <View style={styles.content}>
         {/* Fila virtual — muestra el estado en vivo si el cliente ya está en la fila */}
@@ -118,20 +122,20 @@ export default function HomeScreen() {
           <Card onPress={() => router.push(`/(client)/barber/${botd.data._id}`)}>
             <View style={styles.botdRow}>
               <View style={{ position: 'relative' }}>
-                <Avatar uri={botd.data.user?.avatar} name={botd.data.user?.name} size={62} ring />
-                <View style={styles.botdMedal}>
-                  <Icon name="medal" size={13} color={theme.colors.onPrimary} />
+                <Avatar uri={botd.data.user?.avatar} name={botd.data.user?.name} size={52} ring />
+                <View style={[styles.botdMedal, { width: 20, height: 20, borderRadius: 10 }]}>
+                  <Icon name="medal" size={11} color={theme.colors.onPrimary} />
                 </View>
               </View>
               <View style={{ flex: 1 }}>
-                <AppText variant="subtitle" numberOfLines={1}>
+                <AppText variant="body" weight="semibold" numberOfLines={1}>
                   {botd.data.user?.name}
                 </AppText>
                 <AppText variant="caption" muted numberOfLines={1}>
                   {botd.data.specialty?.join(' · ') || 'Barbero'}
                 </AppText>
                 <View style={styles.ratingRow}>
-                  <Icon name="star" size={13} color={theme.colors.primary} />
+                  <Icon name="star" size={12} color={theme.colors.primary} />
                   <AppText variant="caption" color={theme.colors.primary} weight="semibold">
                     {botd.data.rating?.toFixed(1) ?? '—'}
                   </AppText>
@@ -140,8 +144,8 @@ export default function HomeScreen() {
                   </AppText>
                 </View>
               </View>
-              <View style={styles.botdChevron}>
-                <Icon name="chevronRight" size={18} color={theme.colors.primary} />
+              <View style={[styles.botdChevron, { width: 27, height: 27, borderRadius: 14 }]}>
+                <Icon name="chevronRight" size={16} color={theme.colors.primary} />
               </View>
             </View>
           </Card>

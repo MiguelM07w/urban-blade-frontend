@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AppText, Badge, Button, Icon, ImageZoomModal, Screen, SkeletonList } from '@/components';
+import { AppText, BackHeader, Badge, Button, Icon, ImageZoomModal, Screen, SkeletonList } from '@/components';
 import { useTheme } from '@/theme';
 import { useService } from '@/hooks/useCatalog';
 import { ServicePrice } from '@/features/pricing/ServicePrice';
@@ -21,14 +21,16 @@ export default function ServiceDetailScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Servicio" />
         <SkeletonList count={3} />
       </Screen>
     );
   }
   if (!service) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Servicio" />
         <AppText variant="body" muted>
           No encontramos este servicio.
         </AppText>
@@ -38,6 +40,7 @@ export default function ServiceDetailScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Servicio" />
       {service.image ? (
         <Pressable onPress={() => setZoom(true)} style={{ marginBottom: theme.spacing.lg }}>
           <Image

@@ -3,10 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Button, Icon, Input, Screen, useToast } from '@/components';
+import { AppText, AuthHeader, Button, Icon, Input, PhoneInput, Screen, useToast } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useRegister } from '@/hooks/useAuth';
-import { registerSchema, type RegisterForm } from '@/lib/validation';
+import { PHONE_DEFAULT_PREFIX, registerSchema, type RegisterForm } from '@/lib/validation';
 import { makeAuthStyles } from '@/styles/auth.styles';
 
 export default function RegisterScreen() {
@@ -18,12 +18,15 @@ export default function RegisterScreen() {
 
   const { control, handleSubmit } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
+    // El código de país (+52) es fijo en el formulario — el campo solo guarda los
+    // 10 dígitos locales; se concatenan al enviar.
     defaultValues: { name: '', email: '', password: '', phone: '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const phone = values.phone?.trim();
+      const digits = values.phone?.trim();
+      const phone = digits ? `${PHONE_DEFAULT_PREFIX}${digits}` : undefined;
       await register.mutateAsync({
         name: values.name.trim(),
         email: values.email.trim(),
@@ -44,18 +47,16 @@ export default function RegisterScreen() {
         </AppText>
       </Pressable>
 
-      <View style={styles.header}>
-        <View style={styles.brandMark}>
+      <AuthHeader
+        icon={
           <Text style={styles.brandMonogram} allowFontScaling={false}>
             UB
           </Text>
-        </View>
-        <AppText variant="title">Crea tu cuenta</AppText>
-        <View style={styles.titleAccent} />
-        <AppText variant="body" muted style={styles.subtitle}>
-          Únete a Urban Blade y reserva en segundos.
-        </AppText>
-      </View>
+        }
+        kicker="Nueva cuenta"
+        title="Crea tu cuenta"
+        subtitle="Únete a Urban Blade y reserva en segundos."
+      />
 
       <View style={styles.form}>
         <Controller
@@ -95,13 +96,9 @@ export default function RegisterScreen() {
           control={control}
           name="phone"
           render={({ field: { onChange, onBlur, value }, fieldState }) => (
-            <Input
+            <PhoneInput
               label="Teléfono (opcional)"
-              placeholder="+00 000 000 000"
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              leftIcon="phone"
-              value={value}
+              value={value ?? ''}
               onChangeText={onChange}
               onBlur={onBlur}
               error={fieldState.error?.message}

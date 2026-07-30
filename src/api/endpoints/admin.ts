@@ -2,6 +2,8 @@ import { http } from '@/api/client';
 import type {
   AdminCreateUserDto,
   Appointment,
+  AuditLog,
+  AuditLogQuery,
   BarberOfTheDayDto,
   BarbershopConfig,
   BroadcastDto,
@@ -72,4 +74,8 @@ export const adminApi = {
   // --- Notificaciones ---
   broadcast: (body: BroadcastDto) => http.post<unknown>('/notifications/broadcast', body),
   sendNotification: (body: SendNotificationDto) => http.post<unknown>('/notifications/send', body),
+
+  // --- Auditoría (registro de acciones sensibles, más recientes primero) ---
+  auditLogs: (query: AuditLogQuery = {}) =>
+    http.get<Paginated<AuditLog>>('/audit-logs', { params: query }),
 };

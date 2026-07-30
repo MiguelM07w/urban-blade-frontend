@@ -57,3 +57,8 @@ export function useCutHistory(id?: string) {
     enabled: !!id,
   });
 }
+
+/** Admins con los que el barbero puede iniciar chat (equivalente a useBarbers() del cliente). */
+export function useAdmins() {
+  return useQuery({ queryKey: qk.users.admins, queryFn: usersApi.admins });
+}

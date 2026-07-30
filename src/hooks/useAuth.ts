@@ -6,6 +6,7 @@ import type {
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
+  VerifyResetCodeDto,
 } from '@/types';
 
 export function useLogin() {
@@ -26,6 +27,10 @@ export function useRegister() {
 
 export function useForgotPassword() {
   return useMutation({ mutationFn: (dto: ForgotPasswordDto) => authApi.forgotPassword(dto) });
+}
+
+export function useVerifyResetCode() {
+  return useMutation({ mutationFn: (dto: VerifyResetCodeDto) => authApi.verifyResetCode(dto) });
 }
 
 export function useResetPassword() {

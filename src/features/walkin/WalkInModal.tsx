@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, View, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
 import {
   AppText,
   Button,
@@ -9,15 +9,21 @@ import {
   SegmentedTabs,
   Select,
   type SelectOption,
+  Skeleton,
   useToast,
 } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useAuthStore } from '@/stores/auth.store';
-import { useBarbers, useServices } from '@/hooks/useCatalog';
+import { useBarbers, useDayAvailability, useServices } from '@/hooks/useCatalog';
+import { useAvailableSlots } from '@/hooks/useAppointments';
 import { useMyBarber, useWalkIn } from '@/hooks/useBarberDashboard';
 import { formatDuration, toApiDate } from '@/lib/format';
 import { makeAppointmentsStyles } from '@/styles/appointments.styles';
+import { AnalogDayClock } from '@/features/schedule/AnalogDayClock';
+import { TimeSlotBoard } from '@/features/booking/TimeSlotBoard';
 import type { PaymentMethod } from '@/types';
+
+const SCROLL_STEP = 220; // px que avanzan/retroceden los botones de scroll del modal
 
 export interface WalkInPrefill {
   barberId?: string;
@@ -25,17 +31,6 @@ export interface WalkInPrefill {
   clientId?: string;
   clientLabel?: string; // nombre a mostrar del cliente registrado (de la fila)
   guestName?: string;
-}
-
-function nowTime(): string {
-  const d = new Date();
-  let h = d.getHours();
-  let m = Math.round(d.getMinutes() / 5) * 5;
-  if (m === 60) {
-    m = 0;
-    h = (h + 1) % 24;
-  }
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export function WalkInModal({
@@ -61,11 +56,28 @@ export function WalkInModal({
   const [serviceId, setServiceId] = useState<string | undefined>();
   const [barberId, setBarberId] = useState<string | undefined>();
   const [date, setDate] = useState(toApiDate(new Date()));
-  const [time, setTime] = useState(nowTime());
+  const [time, setTime] = useState<string | undefined>();
   const [guestName, setGuestName] = useState('');
   const [clientId, setClientId] = useState<string | undefined>();
   const [clientLabel, setClientLabel] = useState<string | undefined>();
   const [method, setMethod] = useState<PaymentMethod>('efectivo');
+
+  // El scroll táctil dentro del modal no se sentía suave — estos botones desplazan
+  // el contenido de forma programática como alternativa, sin depender del gesto.
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollYRef = useRef(0);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollYRef.current = e.nativeEvent.contentOffset.y;
+  };
+  const scrollBy = (delta: number) => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, scrollYRef.current + delta), animated: true });
+  };
+
+  // Mismo criterio de ocupado que available-slots: reloj visual + slots reales para elegir.
+  // excludePast:false porque el walk-in registra atenciones que YA ocurrieron hoy
+  // (se atendió a las 9am, se registra a las 4pm) — a diferencia de la reserva del cliente.
+  const dayAvailability = useDayAvailability(barberId, date);
+  const slots = useAvailableSlots(barberId, date, serviceId, { excludePast: false });
 
   // Inicializa al abrir: prefill + valores por defecto (ahora).
   useEffect(() => {
@@ -73,7 +85,7 @@ export function WalkInModal({
     setServiceId(prefill?.serviceId);
     setBarberId(prefill?.barberId ?? (role === 'barber' ? myBarber.barber?._id : undefined));
     setDate(toApiDate(new Date()));
-    setTime(nowTime());
+    setTime(undefined);
     setClientId(prefill?.clientId);
     setClientLabel(prefill?.clientLabel);
     setGuestName(prefill?.guestName ?? '');
@@ -87,6 +99,11 @@ export function WalkInModal({
       setBarberId(myBarber.barber._id);
     }
   }, [visible, barberId, role, myBarber.barber?._id]);
+
+  // Otro barbero/fecha/servicio → otros horarios válidos, reinicia la selección.
+  useEffect(() => {
+    setTime(undefined);
+  }, [barberId, date, serviceId]);
 
   const serviceOptions = useMemo<SelectOption[]>(
     () =>
@@ -108,12 +125,15 @@ export function WalkInModal({
     }));
   }, [role, myBarber.barber, barbers.data]);
 
-  const timeValid = /^\d{2}:\d{2}$/.test(time);
+  // Solo el admin cobra en el acto. El barbero registra la atención, pero el backend
+  // deja el ticket PENDIENTE sin importar lo que se envíe — por eso ni le mostramos
+  // el selector de método ni lo mandamos en el body.
+  const isAdmin = role === 'admin';
 
   const onSubmit = async () => {
     if (!serviceId) return toast.show({ message: 'Elige un servicio.' });
     if (!barberId) return toast.show({ message: 'Elige un barbero.' });
-    if (!timeValid) return toast.show({ message: 'Hora inválida (HH:mm).' });
+    if (!time) return toast.show({ message: 'Elige una hora.' });
     try {
       await walkIn.mutateAsync({
         barber: barberId,
@@ -121,9 +141,13 @@ export function WalkInModal({
         date,
         startTime: time,
         ...(clientId ? { client: clientId } : guestName.trim() ? { guestName: guestName.trim() } : {}),
-        paymentMethod: method,
+        ...(isAdmin ? { paymentMethod: method } : {}),
       });
-      toast.showSuccess('Atención registrada. Cita completada, ticket y pago creados.');
+      toast.showSuccess(
+        isAdmin
+          ? 'Atención registrada. Cita completada, ticket y pago creados.'
+          : 'Atención registrada. Ticket pendiente de cobro por el admin.',
+      );
       onDone?.();
       onClose();
     } catch (e) {
@@ -167,10 +191,57 @@ export function WalkInModal({
                 Atención sin reserva por la app
               </AppText>
             </View>
+
+            {/* Botones fijos para mover el scroll sin depender del gesto táctil
+                (que no se sentía suave en este modal). */}
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+              <Pressable
+                onPress={() => scrollBy(-SCROLL_STEP)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Desplazar hacia arriba"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.colors.surfaceAlt,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                }}
+              >
+                <Icon name="chevronUp" size={16} color={theme.colors.primary} />
+              </Pressable>
+              <Pressable
+                onPress={() => scrollBy(SCROLL_STEP)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Desplazar hacia abajo"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.colors.surfaceAlt,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                }}
+              >
+                <Icon name="chevronDown" size={16} color={theme.colors.primary} />
+              </Pressable>
+            </View>
           </View>
           <View style={{ height: 1, backgroundColor: theme.colors.border, opacity: 0.6, marginVertical: theme.spacing.md }} />
 
-          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: '80%' }}>
+          <ScrollView
+            ref={scrollRef}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}
+            style={{ maxHeight: '80%' }}
+          >
             <Select
               label="Servicio"
               placeholder="Elige un servicio"
@@ -188,14 +259,31 @@ export function WalkInModal({
               onChange={setBarberId}
             />
 
-            <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-              <View style={{ flex: 1.4 }}>
-                <DateField label="Fecha" value={date} onChange={setDate} />
+            <DateField label="Fecha" value={date} onChange={setDate} />
+
+            {barberId ? (
+              <View style={{ marginBottom: theme.spacing.md }}>
+                <View style={{ marginBottom: theme.spacing.md }}>
+                  <AnalogDayClock availability={dayAvailability.data} loading={dayAvailability.isLoading} date={date} />
+                </View>
+                <AppText variant="label" muted style={{ marginBottom: theme.spacing.sm }}>
+                  Elige una hora
+                </AppText>
+                {slots.isLoading ? (
+                  <Skeleton height={44} />
+                ) : (slots.data?.length ?? 0) === 0 ? (
+                  <AppText variant="body" muted>
+                    No hay horarios para este día. Prueba con otra fecha.
+                  </AppText>
+                ) : (
+                  <TimeSlotBoard slots={slots.data!} selected={time} onSelect={setTime} />
+                )}
               </View>
-              <View style={{ flex: 1 }}>
-                <Input label="Hora" value={time} onChangeText={setTime} placeholder="HH:mm" keyboardType="numbers-and-punctuation" />
-              </View>
-            </View>
+            ) : (
+              <AppText variant="caption" muted style={{ marginBottom: theme.spacing.md }}>
+                Elige un barbero para ver sus horarios.
+              </AppText>
+            )}
 
             {/* Cliente */}
             {clientId ? (
@@ -226,17 +314,28 @@ export function WalkInModal({
               />
             )}
 
-            <AppText variant="label" muted style={{ marginBottom: theme.spacing.sm }}>
-              Método de pago
-            </AppText>
-            <SegmentedTabs
-              segments={[
-                { value: 'efectivo', label: 'Efectivo' },
-                { value: 'stripe', label: 'Tarjeta' },
-              ]}
-              value={method}
-              onChange={(v) => setMethod(v as PaymentMethod)}
-            />
+            {isAdmin ? (
+              <>
+                <AppText variant="label" muted style={{ marginBottom: theme.spacing.sm }}>
+                  Método de pago
+                </AppText>
+                <SegmentedTabs
+                  segments={[
+                    { value: 'efectivo', label: 'Efectivo' },
+                    { value: 'stripe', label: 'Tarjeta' },
+                  ]}
+                  value={method}
+                  onChange={(v) => setMethod(v as PaymentMethod)}
+                />
+              </>
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+                <Icon name="pending" size={16} color={theme.colors.textMuted} />
+                <AppText variant="caption" muted style={{ flex: 1 }}>
+                  El admin cobrará este servicio después (efectivo o tarjeta).
+                </AppText>
+              </View>
+            )}
           </ScrollView>
 
           <Button

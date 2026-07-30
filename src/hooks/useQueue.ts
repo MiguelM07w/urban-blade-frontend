@@ -62,10 +62,14 @@ export function useCallQueue() {
   });
 }
 
+/**
+ * Marcar atendido: NO cobra (deja un ticket pendiente que el admin cobrará después).
+ * `barberId` solo es necesario si la entrada era "cualquiera" y quien marca es admin.
+ */
 export function useServeQueue() {
   const invalidate = useInvalidateQueue();
   return useMutation({
-    mutationFn: (id: string) => queueApi.served(id),
+    mutationFn: ({ id, barberId }: { id: string; barberId?: string }) => queueApi.served(id, barberId),
     onSuccess: () => invalidate(),
   });
 }

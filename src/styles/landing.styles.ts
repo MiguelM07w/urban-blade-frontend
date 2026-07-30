@@ -159,46 +159,85 @@ export const makeLandingStyles = (t: Theme) =>
       marginHorizontal: -t.spacing.lg, // sangra para llegar al borde
       paddingHorizontal: t.spacing.lg,
     },
-    serviceCard: {
-      width: 220,
+    // Tarjeta "pieza enmarcada" del carrusel de servicios — mismo lenguaje visual
+    // que el corte del mes del cliente (imagen a sangre, degradado, listón, marco).
+    posterCard: {
+      width: 250, // debe coincidir con POSTER_CARD_WIDTH en app/index.tsx
+      height: 320,
       marginRight: t.spacing.md,
-      borderRadius: t.radius.lg,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.border,
+      borderRadius: t.radius.xl,
       overflow: 'hidden',
-    },
-    serviceCardImg: {
-      width: '100%',
-      height: 150,
       backgroundColor: t.colors.surfaceAlt,
+      ...t.shadow.gold,
     },
-    serviceCardOverlay: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: 60,
-    },
-    serviceCardPrice: {
+    posterFrame: {
       position: 'absolute',
       top: 10,
+      left: 10,
       right: 10,
-      backgroundColor: 'rgba(0,0,0,0.62)',
+      bottom: 10,
+      borderRadius: t.radius.lg,
+      borderWidth: 1,
+      borderColor: t.colors.primary,
+      opacity: 0.5,
+    },
+    posterRibbon: {
+      position: 'absolute',
+      top: 14,
+      left: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: t.spacing.md,
+      paddingVertical: 5,
       borderRadius: t.radius.pill,
-      paddingHorizontal: 12,
+      overflow: 'hidden',
+    },
+    posterRibbonText: {
+      color: t.colors.onPrimary,
+      fontFamily: t.fonts.heading,
+      fontSize: 10,
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+    },
+    posterPricePill: {
+      position: 'absolute',
+      top: 14,
+      right: 14,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      borderRadius: t.radius.pill,
+      paddingHorizontal: 10,
       paddingVertical: 5,
       borderWidth: 1,
       borderColor: 'rgba(199,154,59,0.5)',
     },
-    serviceCardBody: {
+    posterBottom: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
       padding: t.spacing.md,
     },
-    serviceCardMeta: {
+    posterName: {
+      color: '#fff',
+      fontFamily: t.fonts.heading,
+      fontSize: 18,
+      lineHeight: 22,
+    },
+    posterMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 6,
+    },
+    posterDurPill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,
-      marginTop: 5,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderRadius: t.radius.pill,
+      paddingHorizontal: t.spacing.sm,
+      paddingVertical: 4,
     },
     carouselDots: {
       flexDirection: 'row',

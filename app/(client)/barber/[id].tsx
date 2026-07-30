@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import {
   AppText,
   Avatar,
+  BackHeader,
   Button,
   Card,
   Chip,
@@ -45,14 +46,16 @@ export default function BarberDetailScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Barbero" />
         <SkeletonList count={3} />
       </Screen>
     );
   }
   if (!barber) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Barbero" />
         <AppText variant="body" muted>
           No encontramos este barbero.
         </AppText>
@@ -61,7 +64,8 @@ export default function BarberDetailScreen() {
   }
 
   return (
-    <Screen scroll edges={['bottom']}>
+    <Screen scroll>
+      <BackHeader title="Barbero" />
       {/* Encabezado centrado (sin banner ni contenedor detrás del avatar) */}
       <View style={styles.header}>
         <View style={styles.avatarWrap}>

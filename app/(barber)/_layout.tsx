@@ -32,7 +32,8 @@ export default function BarberLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="chat/[conversationId]" options={{ title: 'Conversación' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
+        <Stack.Screen name="notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="portfolio" options={{ title: 'Portafolio' }} />
       </Stack>
     </RoleSurface>
   );

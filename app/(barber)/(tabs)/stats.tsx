@@ -19,7 +19,6 @@ import {
   useBarberStatsData,
   useMyBarber,
 } from '@/hooks/useBarberDashboard';
-import { useServices } from '@/hooks/useCatalog';
 import { earningsByBucket, earningsTotals, type Period } from '@/features/admin/analytics';
 import { asArray } from '@/lib/collection';
 import { formatCurrency } from '@/lib/format';
@@ -33,27 +32,25 @@ export default function BarberStatsScreen() {
 
   const { barber, isLoading: loadingBarber } = useMyBarber();
   const stats = useBarberStatsData(barber?._id);
-  // Citas del mes (para calcular ingresos) + servicios (para los precios).
+  // Citas del mes (para calcular ingresos): el backend ya trae `service.price` poblado
+  // en cada cita, así que no hace falta consultar /services aparte.
   const appts = useBarberAppointments(barber?._id, 'month');
-  const services = useServices();
 
   const s = stats.data;
   const completionRate = s && s.total > 0 ? Math.round((s.completadas / s.total) * 100) : 0;
 
   const apptItems = asArray<Appointment>(appts.data);
-  const svc = services.data ?? [];
-  const totals = useMemo(() => earningsTotals(apptItems, svc), [apptItems, svc]);
+  const totals = useMemo(() => earningsTotals(apptItems, []), [apptItems]);
   const earningsChart: Bucket[] = useMemo(
     () =>
-      earningsByBucket(apptItems, svc, period).map((b) => ({
+      earningsByBucket(apptItems, [], period).map((b) => ({
         label: b.label,
         segments: [{ key: 'e', value: b.amount, color: theme.colors.primary }],
       })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [apptItems, svc, period],
+    [apptItems, period],
   );
 
-  const loadingEarnings = loadingBarber || appts.isLoading || services.isLoading;
+  const loadingEarnings = loadingBarber || appts.isLoading;
 
   return (
     <Screen scroll padded={false} edges={['bottom']}>

@@ -3,10 +3,6 @@ import type { Theme } from '@/theme';
 
 export const makeGalleryStyles = (t: Theme) =>
   StyleSheet.create({
-    filters: {
-      gap: t.spacing.md,
-      marginBottom: t.spacing.lg,
-    },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -30,27 +26,6 @@ export const makeGalleryStyles = (t: Theme) =>
     imagePlaceholder: {
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    trendingBadge: {
-      position: 'absolute',
-      top: 6,
-      left: 6,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 3,
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      borderRadius: t.radius.pill,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-    },
-    typeTag: {
-      position: 'absolute',
-      bottom: 6,
-      right: 6,
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      borderRadius: t.radius.sm,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
     },
     caption: {
       marginTop: 6,

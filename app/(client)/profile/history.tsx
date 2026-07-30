@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { AppText, Badge, Card, EmptyState, Icon, Screen, SkeletonList, STATUS_ICON, STATUS_TONE } from '@/components';
+import { AppText, BackHeader, Badge, Card, EmptyState, Icon, Screen, SkeletonList, STATUS_ICON, STATUS_TONE } from '@/components';
 import { useTheme } from '@/theme';
 import { useCurrentUserId, useCutHistory } from '@/hooks/useProfile';
 import { APPOINTMENT_STATUS_LABELS, type Appointment } from '@/types';
@@ -19,14 +19,16 @@ export default function HistoryScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Historial de cortes" />
         <SkeletonList count={4} />
       </Screen>
     );
   }
   if (!data || data.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Historial de cortes" />
         <EmptyState icon="history" title="Aún no tienes historial" message="Tus cortes aparecerán aquí." />
       </Screen>
     );
@@ -34,17 +36,7 @@ export default function HistoryScreen() {
 
   return (
     <Screen scroll>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: theme.spacing.lg }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="history" size={20} color={theme.colors.primary} />
-        </View>
-        <View>
-          <AppText variant="subtitle">Tu historial de cortes</AppText>
-          <AppText variant="caption" muted>
-            {data.length} cita{data.length !== 1 ? 's' : ''}
-          </AppText>
-        </View>
-      </View>
+      <BackHeader title="Historial de cortes" />
 
       {data.map((a) => (
         <Card key={a._id} style={{ marginBottom: theme.spacing.md }}>

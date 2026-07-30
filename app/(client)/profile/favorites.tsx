@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
-import { AppText, Badge, Card, EmptyState, errorMessage, Icon, Screen, SkeletonList } from '@/components';
+import { AppText, BackHeader, Badge, Card, EmptyState, errorMessage, Icon, Screen, SkeletonList } from '@/components';
 import { useTheme } from '@/theme';
 import { useCurrentUserId, useFavorites } from '@/hooks/useProfile';
 import { asArray } from '@/lib/collection';
@@ -20,21 +20,24 @@ export default function FavoritesScreen() {
 
   if (isLoading) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Estilos favoritos" />
         <SkeletonList count={3} />
       </Screen>
     );
   }
   if (isError) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Estilos favoritos" />
         <EmptyState icon="warning" title="No pudimos cargar tus favoritos" message={errorMessage(error)} actionLabel="Reintentar" actionIcon="refresh" onAction={() => refetch()} />
       </Screen>
     );
   }
   if (items.length === 0) {
     return (
-      <Screen>
+      <Screen scroll>
+        <BackHeader title="Estilos favoritos" />
         <EmptyState icon="heart" title="Sin favoritos aún" message="Guarda estilos desde el recomendador de IA." />
       </Screen>
     );
@@ -42,17 +45,7 @@ export default function FavoritesScreen() {
 
   return (
     <Screen scroll>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: theme.spacing.lg }}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="heart" size={20} color={theme.colors.primary} />
-        </View>
-        <View>
-          <AppText variant="subtitle">Tus estilos guardados</AppText>
-          <AppText variant="caption" muted>
-            {items.length} estilo{items.length !== 1 ? 's' : ''}
-          </AppText>
-        </View>
-      </View>
+      <BackHeader title="Estilos favoritos" />
 
       {items.map((style) => (
         <Card key={style._id} style={{ marginBottom: theme.spacing.md }}>

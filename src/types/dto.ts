@@ -2,6 +2,7 @@
 // properties (forbidNonWhitelisted). PATCH bodies are optional subsets.
 
 import type {
+  AuditAction,
   CouponDiscountType,
   DayOfWeek,
   FaceType,
@@ -46,10 +47,17 @@ export interface ForgotPasswordDto {
   email: string;
 }
 
-export interface ResetPasswordDto {
-  token: string;
-  newPassword: string;
+// Paso 2 del flujo de recuperación: valida el código sin consumirlo (sigue vivo
+// para el paso 3). 200 { valid: true } si es correcto; 401 si es inválido/expiró.
+export interface VerifyResetCodeDto {
+  email: string;
+  code: string;
 }
+
+// El backend acepta DOS formas de identificar la solicitud (manda solo UNA):
+//   (A) recomendada — código de 6 dígitos que llega al correo, junto con el email.
+//   (B) compatibilidad — el token JWT del enlace/deep link antiguo.
+export type ResetPasswordDto = { email: string; code: string; newPassword: string } | { token: string; newPassword: string };
 
 // --- Users ---
 
@@ -217,6 +225,16 @@ export interface GalleryQuery {
   trending?: boolean;
   page?: number;
   limit?: number;
+}
+
+// --- Auditoría (admin) ---
+
+/** Filtros de GET /audit-logs (todos opcionales). */
+export interface AuditLogQuery {
+  page?: number;
+  limit?: number;
+  action?: AuditAction;
+  actor?: string;
 }
 
 // --- AI ---

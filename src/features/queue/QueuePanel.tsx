@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import {
   AppText,
   Button,
@@ -14,6 +14,7 @@ import {
   useToast,
 } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
+import { useAuthStore } from '@/stores/auth.store';
 import { useBarbers, useServices } from '@/hooks/useCatalog';
 import {
   useCallQueue,
@@ -28,28 +29,12 @@ import { QUEUE_STATUS_LABELS, type QueueEntry } from '@/types';
 import { formatDuration } from '@/lib/format';
 import { makeQueueStyles } from '@/styles/queue.styles';
 
-/** Deriva los datos para "Registrar y cobrar" desde una entrada de la fila. */
-function prefillFromEntry(entry: QueueEntry): WalkInPrefill {
-  const svc = entry.service;
-  const serviceId = typeof svc === 'object' && svc ? svc._id : (svc as string | undefined);
-  const b = entry.barber;
-  const barberId = !b ? undefined : typeof b === 'object' ? b._id : b;
-  const c = entry.client;
-  const clientId = !c ? undefined : typeof c === 'object' ? c._id ?? c.id : c;
-  return {
-    serviceId,
-    barberId,
-    clientId,
-    clientLabel: clientId ? clientLabel(entry) : undefined,
-    guestName: entry.guestName ?? undefined,
-  };
-}
-
 /** Panel del staff (barbero/admin): ver la fila, llamar/atender y agregar walk-ins. */
 export function QueuePanel({ showHeader = true }: { showHeader?: boolean }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeQueueStyles);
   const toast = useToast();
+  const role = useAuthStore((s) => s.user?.role);
 
   const list = useQueueList();
   const services = useServices();
@@ -66,6 +51,11 @@ export function QueuePanel({ showHeader = true }: { showHeader?: boolean }) {
   const [guestPhone, setGuestPhone] = useState('');
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [walkInPrefill, setWalkInPrefill] = useState<WalkInPrefill | undefined>();
+
+  // "¿Quién atendió?" — solo cuando el admin marca atendido una entrada "cualquiera"
+  // (sin barbero fijo): el ticket necesita un barbero concreto.
+  const [servePrompt, setServePrompt] = useState<QueueEntry | null>(null);
+  const [servePromptBarber, setServePromptBarber] = useState<string | undefined>();
 
   const openWalkIn = (prefill?: WalkInPrefill) => {
     setWalkInPrefill(prefill);
@@ -96,11 +86,47 @@ export function QueuePanel({ showHeader = true }: { showHeader?: boolean }) {
     ],
     [barbers.data],
   );
+  // Para el prompt "¿quién atendió?" no se ofrece "cualquiera": hace falta un barbero concreto.
+  const concreteBarberOptions = useMemo<SelectOption[]>(
+    () =>
+      (barbers.data ?? []).map((b) => ({
+        label: b.user?.name ?? 'Barbero',
+        value: b._id,
+        sublabel: b.specialty?.join(' · ') || undefined,
+        icon: 'razor' as const,
+      })),
+    [barbers.data],
+  );
 
   const runAction = async (fn: () => Promise<unknown>, ok: string) => {
     try {
       await fn();
       toast.showSuccess(ok);
+    } catch (e) {
+      toast.showError(e);
+    }
+  };
+
+  // Marcar atendido: NO cobra — genera un ticket pendiente que cobra el admin después.
+  const onMarkServed = (entry: QueueEntry) => {
+    const needsBarber = role === 'admin' && !entry.barber;
+    if (needsBarber) {
+      setServePromptBarber(undefined);
+      setServePrompt(entry);
+      return;
+    }
+    runAction(
+      () => served.mutateAsync({ id: entry.id }),
+      'Cliente atendido. Ticket pendiente de cobro por el admin.',
+    );
+  };
+
+  const confirmServeWithBarber = async () => {
+    if (!servePrompt || !servePromptBarber) return;
+    try {
+      await served.mutateAsync({ id: servePrompt.id, barberId: servePromptBarber });
+      toast.showSuccess('Cliente atendido. Ticket pendiente de cobro por el admin.');
+      setServePrompt(null);
     } catch (e) {
       toast.showError(e);
     }
@@ -297,18 +323,10 @@ export function QueuePanel({ showHeader = true }: { showHeader?: boolean }) {
                         size="sm"
                         icon="check"
                         fullWidth={false}
-                        loading={served.isPending && served.variables === entry.id}
-                        onPress={() => runAction(() => served.mutateAsync(entry.id), 'Marcado como atendido.')}
+                        loading={served.isPending && served.variables?.id === entry.id}
+                        onPress={() => onMarkServed(entry)}
                       />
                     ) : null}
-                    <Button
-                      title="Cobrar"
-                      size="sm"
-                      variant="secondary"
-                      icon="cash"
-                      fullWidth={false}
-                      onPress={() => openWalkIn(prefillFromEntry(entry))}
-                    />
                     <Button
                       title="Quitar"
                       size="sm"
@@ -332,6 +350,52 @@ export function QueuePanel({ showHeader = true }: { showHeader?: boolean }) {
         onClose={() => setWalkInOpen(false)}
         onDone={() => list.refetch()}
       />
+
+      {/* "¿Quién atendió?" — solo admin + entrada "cualquiera" */}
+      <Modal visible={!!servePrompt} transparent animationType="slide" onRequestClose={() => setServePrompt(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}
+          onPress={() => setServePrompt(null)}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: theme.colors.surface,
+              borderTopLeftRadius: theme.radius.xl,
+              borderTopRightRadius: theme.radius.xl,
+              padding: theme.spacing.lg,
+            }}
+          >
+            <AppText variant="subtitle" style={{ marginBottom: theme.spacing.xs }}>
+              ¿Quién atendió?
+            </AppText>
+            <AppText variant="caption" muted style={{ marginBottom: theme.spacing.md }}>
+              Esta entrada era "cualquiera" — indica el barbero para generar el ticket.
+            </AppText>
+            <Select
+              label="Barbero"
+              placeholder="Elige un barbero"
+              leftIcon="razor"
+              value={servePromptBarber}
+              options={concreteBarberOptions}
+              onChange={setServePromptBarber}
+            />
+            <Button
+              title="Confirmar"
+              icon="check"
+              onPress={confirmServeWithBarber}
+              loading={served.isPending}
+              disabled={!servePromptBarber}
+            />
+            <Button
+              title="Cancelar"
+              variant="ghost"
+              onPress={() => setServePrompt(null)}
+              style={{ marginTop: theme.spacing.sm }}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <View style={{ height: theme.spacing.xxl }} />
     </View>

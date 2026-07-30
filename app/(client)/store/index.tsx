@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AppText, EmptyState, Icon, Screen, Select, type SelectOption, Skeleton, useToast } from '@/components';
+import { AppText, BackHeader, EmptyState, Icon, Screen, Select, type SelectOption, Skeleton, useToast } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useProducts } from '@/hooks/useCatalog';
 import { cartCount, useCart } from '@/stores/cart.store';
@@ -37,6 +37,8 @@ export default function StoreScreen() {
 
   return (
     <Screen scroll>
+      <BackHeader title="Tienda" />
+
       {/* Encabezado */}
       <View style={styles.heroRow}>
         <View style={styles.heroIcon}>
@@ -49,7 +51,7 @@ export default function StoreScreen() {
           </AppText>
         </View>
         <Pressable style={styles.cartBtn} onPress={() => router.push('/(client)/cart')}>
-          <Icon name="store" size={22} color={theme.colors.primary} />
+          <Icon name="cart" size={22} color={theme.colors.primary} />
           {count > 0 ? (
             <View style={styles.cartBadge}>
               <AppText variant="caption" color={theme.colors.onPrimary} weight="bold">
@@ -99,6 +101,9 @@ export default function StoreScreen() {
                 style={styles.cell}
                 onPress={() => router.push(`/(client)/store/${p._id}`)}
               >
+                {/* Fondo con degradado de marca (en vez de un gris plano) — se nota
+                    sobre todo en cardBody, ya que imageWrap es opaco encima. */}
+                <LinearGradient colors={theme.gradients.hero} style={StyleSheet.absoluteFill} pointerEvents="none" />
                 <View style={styles.imageWrap}>
                   {p.image ? (
                     <Image source={{ uri: p.image }} style={styles.image} contentFit="cover" />
@@ -124,6 +129,7 @@ export default function StoreScreen() {
                 </View>
 
                 <View style={styles.cardBody}>
+                  <LinearGradient colors={theme.gradients.sheen} style={styles.cardBodySheen} pointerEvents="none" />
                   {p.brand ? (
                     <AppText variant="caption" muted numberOfLines={1} style={styles.brandText}>
                       {p.brand}

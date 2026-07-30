@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -19,7 +19,7 @@ import ReAnimated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { AppText, Button, Card, Icon, Input, LandingBackground, Screen, useToast } from '@/components';
+import { AppText, Button, Card, Icon, Input, LandingBackground, PhoneInput, Screen, useToast } from '@/components';
 import type { IconName } from '@/components';
 import { useTheme, useThemedStyles } from '@/theme';
 import { useServices } from '@/hooks/useCatalog';
@@ -28,6 +28,7 @@ import { useSession } from '@/hooks/useAuth';
 import { useSendContact } from '@/hooks/useContact';
 import { roleHome } from '@/lib/routes';
 import { formatCurrency, formatDuration } from '@/lib/format';
+import { PHONE_DEFAULT_PREFIX } from '@/lib/validation';
 import { SERVICE_CATEGORY_LABELS, type BarbershopConfig, type Service } from '@/types';
 import { makeLandingStyles } from '@/styles/landing.styles';
 
@@ -135,8 +136,19 @@ function PremiumOrb({ size, isDark }: { size: number; isDark: boolean }) {
 }
 
 /* ════════════════════════════════════════════ */
-/*      CARRUSEL INFINITO (MARQUEE) DE SERVICIOS */
+/*  CARRUSEL DE SERVICIOS — automático e infinito, */
+/*  el usuario puede arrastrar para invertir el   */
+/*  sentido (sin botones, solo con el dedo)       */
 /* ════════════════════════════════════════════ */
+
+// ms que tarda en recorrer un "set" completo de items — constante sin importar
+// cuántos haya (la duración escala con el ancho, así la velocidad no cambia).
+const MARQUEE_MS_PER_PX = 22;
+
+function wrap01(v: number) {
+  'worklet';
+  return v - Math.floor(v);
+}
 
 function ServiceMarquee({
   items,
@@ -150,56 +162,53 @@ function ServiceMarquee({
   renderCard: (s: Service) => React.ReactNode;
 }) {
   const setWidth = items.length * itemWidth;
-  const full = setWidth * 22; // ms para recorrer un set (≈46 px/s)
-  // `progress` va de 0→1 y se reinicia (translateX = -progress*setWidth). El reinicio es
-  // invisible porque la lista está duplicada.
+  const full = setWidth * MARQUEE_MS_PER_PX;
+  // Valor libre (sin acotar a [0,1]): translateX solo usa su parte fraccional
+  // (wrap01), así el giro es perfectamente cíclico venga de auto-play o de un
+  // arrastre del usuario, sin importar cuántas vueltas lleve acumuladas.
   const progress = useSharedValue(0);
-  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragStartProgress = useRef(0);
 
-  // Reanuda desde el progreso actual a velocidad constante y luego repite infinito.
-  const startLoop = () => {
-    const p = progress.value;
-    progress.value = withTiming(
-      1,
-      { duration: Math.max(50, full * (1 - p)), easing: Easing.linear },
-      (finished) => {
-        'worklet';
-        if (finished) {
-          progress.value = 0;
-          progress.value = withRepeat(withTiming(1, { duration: full, easing: Easing.linear }), -1, false);
-        }
-      },
+  // dir=1 → de derecha a izquierda (por defecto); dir=-1 → de izquierda a derecha.
+  const startLoop = (dir: 1 | -1) => {
+    if (setWidth <= 0) return;
+    progress.value = withRepeat(
+      withTiming(progress.value + dir, { duration: full, easing: Easing.linear }),
+      -1,
+      false,
     );
   };
 
   useEffect(() => {
-    if (setWidth <= 0) return;
-    progress.value = 0;
-    progress.value = withRepeat(withTiming(1, { duration: full, easing: Easing.linear }), -1, false);
-    return () => {
-      if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    };
+    startLoop(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setWidth]);
 
-  const pause = () => {
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    cancelAnimation(progress); // congela en la posición actual
-  };
-  const scheduleResume = () => {
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    resumeTimer.current = setTimeout(startLoop, 1400); // vuelve a moverse tras una breve pausa
-  };
+  const panResponder = useRef(
+    PanResponder.create({
+      // Solo reclama el gesto si es un arrastre horizontal claro — un simple toque
+      // (para abrir la tarjeta) pasa de largo y llega al Pressable normalmente.
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderGrant: () => {
+        cancelAnimation(progress);
+        dragStartProgress.current = progress.value;
+      },
+      onPanResponderMove: (_e, g) => {
+        progress.value = dragStartProgress.current - g.dx / setWidth;
+      },
+      // Al soltar, el carrusel sigue solo, automático e infinito, en la dirección
+      // hacia la que el usuario arrastró.
+      onPanResponderRelease: (_e, g) => startLoop(g.dx >= 0 ? -1 : 1),
+      onPanResponderTerminate: () => startLoop(1),
+    }),
+  ).current;
 
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -progress.value * setWidth }] }));
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: -wrap01(progress.value) * setWidth }],
+  }));
 
   return (
-    <View
-      style={{ overflow: 'hidden', marginHorizontal: -gutter }}
-      onTouchStart={pause}
-      onTouchEnd={scheduleResume}
-      onTouchCancel={scheduleResume}
-    >
+    <View style={{ overflow: 'hidden', marginHorizontal: -gutter }} {...panResponder.panHandlers}>
       <ReAnimated.View style={[{ flexDirection: 'row', paddingLeft: gutter }, style]}>
         {items.map((s) => (
           <React.Fragment key={s._id}>{renderCard(s)}</React.Fragment>
@@ -251,6 +260,9 @@ const FEATURES: Array<{ icon: IconName; title: string; desc: string }> = [
   { icon: 'calendar', title: 'Reserva sin filas', desc: 'Agenda en segundos.' },
   { icon: 'sparkles', title: 'Estilo con IA', desc: 'Tu corte ideal, sugerido.' },
 ];
+
+// Ancho de cada tarjeta del carrusel de servicios (estilo "corte del mes").
+const POSTER_CARD_WIDTH = 250;
 
 /* ════════════════════════════════════════════ */
 /*              LANDING SCREEN                 */
@@ -317,11 +329,12 @@ function LandingContent() {
     if (!/^\S+@\S+\.\S+$/.test(cEmail.trim())) return toast.show({ message: 'Ingresa un correo válido.' });
     if (cMessage.trim().length < 5) return toast.show({ message: 'Cuéntanos un poco más en tu mensaje.' });
     try {
+      const digits = cPhone.trim();
       await contact.mutateAsync({
         name: cName.trim(),
         email: cEmail.trim().toLowerCase(),
         message: cMessage.trim(),
-        ...(cPhone.trim() ? { phone: cPhone.trim() } : {}),
+        ...(digits ? { phone: `${PHONE_DEFAULT_PREFIX}${digits}` } : {}),
       });
       toast.showSuccess('¡Mensaje enviado! Te contactaremos pronto.');
       setCName('');
@@ -333,30 +346,43 @@ function LandingContent() {
     }
   };
 
-  // Tarjeta de servicio (reutilizada en el marquee).
+  // Tarjeta de servicio con el mismo lenguaje "pieza enmarcada" del corte del mes
+  // (imagen a sangre, degradado, listón, marco de esquinas) — sin CTA de reservar,
+  // ya que aquí el usuario todavía no tiene cuenta: toca la imagen y va a iniciar sesión.
   const renderServiceCard = (s: Service) => (
-    <Pressable style={styles.serviceCard} onPress={() => router.push('/(auth)/register')}>
-      <View>
-        <Image source={{ uri: s.image }} style={styles.serviceCardImg} contentFit="cover" />
-        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.6)']} style={styles.serviceCardOverlay} />
-        <View style={styles.serviceCardPrice}>
-          <AppText variant="caption" weight="bold" color="#fff">
-            {formatCurrency(s.price)}
-          </AppText>
-        </View>
+    <Pressable key={s._id} style={styles.posterCard} onPress={() => router.push('/(auth)/login')}>
+      <Image source={{ uri: s.image }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <LinearGradient
+        colors={['rgba(0,0,0,0.1)', 'transparent', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.92)']}
+        locations={[0, 0.35, 0.72, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      <View style={styles.posterFrame} pointerEvents="none" />
+
+      <View style={styles.posterRibbon}>
+        <LinearGradient colors={theme.gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <Icon name="cutTrend" size={11} color={theme.colors.onPrimary} />
+        <AppText style={styles.posterRibbonText}>{SERVICE_CATEGORY_LABELS[s.category]}</AppText>
       </View>
-      <View style={styles.serviceCardBody}>
-        <AppText weight="semibold" numberOfLines={1}>
+
+      <View style={styles.posterPricePill}>
+        <AppText variant="caption" weight="bold" color="#fff">
+          {formatCurrency(s.price)}
+        </AppText>
+      </View>
+
+      <View style={styles.posterBottom}>
+        <AppText style={styles.posterName} numberOfLines={2}>
           {s.name}
         </AppText>
-        <View style={styles.serviceCardMeta}>
-          <Icon name="clock" size={12} color={theme.colors.textMuted} />
-          <AppText variant="caption" muted>
-            {formatDuration(s.duration)}
-          </AppText>
-          <AppText variant="caption" muted>
-            · {SERVICE_CATEGORY_LABELS[s.category]}
-          </AppText>
+        <View style={styles.posterMetaRow}>
+          <View style={styles.posterDurPill}>
+            <Icon name="clock" size={12} color="#fff" />
+            <AppText variant="caption" color="#fff">
+              {formatDuration(s.duration)}
+            </AppText>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -428,7 +454,7 @@ function LandingContent() {
         </View>
       </View>
 
-      {/* ══════════════ Servicios (marquee infinito, solo con imagen) ══════════════ */}
+      {/* ══════════════ Servicios (carrusel automático, solo con imagen) ══════════════ */}
       <View style={styles.section}>
         <AppText variant="caption" color={theme.colors.primary} weight="semibold" style={styles.sectionKicker}>
           Nuestro trabajo
@@ -450,7 +476,7 @@ function LandingContent() {
           <View style={{ marginTop: theme.spacing.lg }}>
             <ServiceMarquee
               items={withImage}
-              itemWidth={220 + theme.spacing.md}
+              itemWidth={POSTER_CARD_WIDTH + theme.spacing.md}
               gutter={theme.spacing.lg}
               renderCard={renderServiceCard}
             />
@@ -474,7 +500,7 @@ function LandingContent() {
         <Card style={styles.contactCard}>
           <Input label="Nombre" leftIcon="person" value={cName} onChangeText={setCName} autoCapitalize="words" placeholder="Tu nombre" />
           <Input label="Correo" leftIcon="mail" value={cEmail} onChangeText={setCEmail} keyboardType="email-address" placeholder="tucorreo@ejemplo.com" />
-          <Input label="Teléfono (opcional)" leftIcon="phone" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" placeholder="Opcional" />
+          <PhoneInput label="Teléfono (opcional)" value={cPhone} onChangeText={setCPhone} />
           <Input
             label="Mensaje"
             value={cMessage}

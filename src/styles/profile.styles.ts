@@ -92,17 +92,4 @@ export const makeProfileStyles = (t: Theme) =>
       borderWidth: 2,
       borderColor: t.colors.background,
     },
-    optionPill: {
-      paddingHorizontal: t.spacing.lg,
-      paddingVertical: t.spacing.sm,
-      borderRadius: t.radius.pill,
-      borderWidth: 1.5,
-      borderColor: t.colors.border,
-      marginRight: t.spacing.sm,
-      marginBottom: t.spacing.sm,
-    },
-    optionPillActive: {
-      borderColor: t.colors.primary,
-      backgroundColor: t.colors.primarySoft,
-    },
   });

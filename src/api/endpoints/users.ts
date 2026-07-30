@@ -1,5 +1,6 @@
 import { http } from '@/api/client';
 import type {
+  AdminSummary,
   Appointment,
   FcmTokenDto,
   Hairstyle,
@@ -16,4 +17,6 @@ export const usersApi = {
     http.post<User>(`/users/${id}/favorites/${hairstyleId}`, {}),
   updateFcmToken: (id: string, body: FcmTokenDto) =>
     http.patch<User>(`/users/${id}/fcm-token`, body),
+  /** Admins activos visibles para admin/barbero (para que el barbero inicie el chat). */
+  admins: () => http.get<AdminSummary[]>('/users/admins'),
 };

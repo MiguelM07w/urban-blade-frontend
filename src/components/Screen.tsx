@@ -75,7 +75,12 @@ export function Screen({
       {bgNode}
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       {keyboardAvoiding ? (
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        // behavior: undefined en Android deja que el SO decida, y con edge-to-edge
+        // (activo en app.json) a veces no encoge la ScrollView al abrir el teclado —
+        // el scroll se queda "sin movimiento" aunque haya campos tapados debajo.
+        // 'height' fuerza a este contenedor a encogerse, así la ScrollView de adentro
+        // sí tiene espacio de sobra para desplazarse hasta el campo enfocado.
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           {body}
         </KeyboardAvoidingView>
       ) : (

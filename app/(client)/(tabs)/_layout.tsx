@@ -46,7 +46,7 @@ export default function ClientTabsLayout() {
           tabBarBadgeStyle: { backgroundColor: theme.colors.danger, color: '#fff', fontSize: 10 },
         }}
       />
-      <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: tabIcon('sparkles') }} />
+      <Tabs.Screen name="gallery" options={{ title: 'Galería', tabBarIcon: tabIcon('images') }} />
       <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: tabIcon('person') }} />
     </Tabs>
   );
